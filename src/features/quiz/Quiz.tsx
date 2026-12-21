@@ -3,6 +3,7 @@ import { Icon } from '../../app/Icon'
 import type { Lesson } from '../../lib/schema'
 import { advance, initial } from './state'
 import { getFlags, setFlag } from '../../lib/db'
+import { FuturePreview } from '../future/FuturePreview'
 
 export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
   const [round, setRound] = useState(initial)
@@ -33,6 +34,7 @@ export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
     <p>{score === count ? 'Every answer correct!' : 'Review the lesson or give it another try.'}</p>
     <button className="primary" onClick={() => setRound(initial)}>Try again</button>
     <button className="link" onClick={home}>All lessons</button>
+    {import.meta.env.VITE_GRADBUDDY_ENABLED === 'true' && <FuturePreview lesson={lesson} />}
   </section>
 
   const correct = picked === question.correctIndex

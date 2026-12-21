@@ -73,14 +73,16 @@ export function App() {
   const [study, setStudy] = useState<'reader'|'quiz'|'cards'>('reader')
   const [library, setLibrary] = useState(false)
   const [warning, setWarning] = useState('')
+  const [transferActive, setTransferActive] = useState(false)
   const navigation = useRef(0)
-  const connectivity = useConnectivity(study !== 'reader')
+  const connectivity = useConnectivity(study !== 'reader' || transferActive)
   const sample = lesson && allSamples.find(item => JSON.stringify(item.lesson) === JSON.stringify(lesson))
   function navigate(next?: Lesson, mode: 'reader'|'quiz'|'cards' = 'reader') {
     navigation.current++
     setLesson(next)
     setStudy(mode)
     setLibrary(false)
+    setTransferActive(false)
     if (!next) setWarning('')
     window.scrollTo(0, 0)
     document.querySelector('main')?.focus()
@@ -107,7 +109,7 @@ export function App() {
     <div className="wrap app-tools"><button className="link library-nav" onClick={showLibrary}><Icon name="book" />My library</button><Connectivity {...connectivity} /></div>
     <main className={lesson || library ? 'narrow' : 'wrap'} tabIndex={-1}>
       {warning && <p className="storage-message" role="alert">{warning}</p>}
-      {library ? <Library open={item => navigate(item)} home={() => navigate()} /> :
+      {library ? <Library open={item => navigate(item)} home={() => navigate()} onTransferActive={setTransferActive} /> :
       !lesson ? <Home open={openSample} generated={(item, message) => { setWarning(message ?? ''); navigate(item) }} online={connectivity.online} /> : <>
         <button className="link back" onClick={() => navigate(study !== 'reader' ? lesson : undefined)}>
           <Icon name="arrow" />{study !== 'reader' ? 'Back to lesson' : 'All lessons'}

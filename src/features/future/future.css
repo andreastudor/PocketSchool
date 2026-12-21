@@ -1,0 +1,13 @@
+.future-preview { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); text-align: left; }
+.future-preview h2 { font-size: 24px; margin-bottom: 10px; }
+.future-preview ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0; list-style: none; }
+.future-preview li { background: #e4efff; border-radius: 12px; padding: 8px 12px; font-size: 15px; color: #234478; }
+.future-credit { font-size: 13px; margin-top: 12px; }
+.future-explore { display: grid; gap: 14px; min-width: 0; }
+.future-explore h2,.future-explore h3,.future-explore h4 { margin: 0; font-weight: 750; }
+.future-explore label { display: grid; gap: 6px; font-weight: 650; color: #14213d; }
+.future-explore input,.future-explore select { display: block; min-width: 0; width: 100%; max-width:100%; min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px solid #8799b7; background: white; font: inherit; }
+.future-program { padding: 14px; margin: 10px 0; border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere; }
+.future-money { display:block; font-size:24px; font-weight:750; color:var(--blue); }
+.future-pay p { font-size: 14px; }
+.future-explore [role=alert] { padding: 12px; background: #fff3d4; color: #644811; border-radius: 12px; }

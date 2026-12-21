@@ -10,18 +10,18 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   projects: [
-    { name: 'samples', testMatch: ['samples.spec.ts', 'offline.spec.ts', 'flashcards.spec.ts', 'file.spec.ts'] },
-    { name: 'photo', testMatch: ['photo.spec.ts', 'storage.spec.ts'], use: { baseURL: mockURL } },
+    { name: 'samples', testMatch: ['samples.spec.ts', 'offline.spec.ts', 'flashcards.spec.ts', 'file.spec.ts', 'qr*.spec.ts', 'future.spec.ts'] },
+    { name: 'photo', testMatch: ['photo.spec.ts', 'storage.spec.ts', 'future-disabled.spec.ts'], use: { baseURL: mockURL } },
   ],
   webServer: [
     {
       command: 'npm run build && vite preview --host 127.0.0.1 --port 4173 --strictPort',
-      url: baseURL, env: { VITE_DEMO_MODE: 'samples', GEMINI_API_KEY: 'test-secret-placeholder' },
+      url: baseURL, env: { VITE_DEMO_MODE: 'samples', VITE_GRADBUDDY_ENABLED: 'true', GRADBUDDY_ENABLED: 'false', GEMINI_API_KEY: 'test-secret-placeholder' },
     },
     {
       // The test-only preview owns a different output directory and port.
       command: 'vite build --mode e2e --outDir dist-e2e --bypass-lock && vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort --bypass-lock',
-      url: mockURL, env: { VITE_DEMO_MODE: 'live', GEMINI_API_KEY: 'test-secret-placeholder' },
+      url: mockURL, env: { VITE_DEMO_MODE: 'live', VITE_GRADBUDDY_ENABLED: 'false', GRADBUDDY_ENABLED: 'false', GEMINI_API_KEY: 'test-secret-placeholder' },
     },
   ],
 })
