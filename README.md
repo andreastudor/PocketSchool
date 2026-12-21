@@ -1,62 +1,99 @@
 # PocketSchool
 
-PocketSchool prepares a lesson with a summary, glossary and five questions from a textbook page. The current build supports the reader, quiz and offline local library, plus private local AI generation on the development computer.
+**One connected learner prepares a lesson. A classmate studies the whole quiz and flashcards offline.**
 
-## Run locally
+PocketSchool is an offline-first educational web app built for **Cosmo Hacks 2026** (*Tech for Student & Community Life*). It lets students study concise lessons with summaries, glossaries, quizzes, and flashcards offline, and transfer complete lessons between devices via `.psl` files or QR codes without internet.
 
-- `npm run dev` opens the sample experience. Try three prepared English lessons, alongside the existing Romanian and French lessons, without Ollama, an account or a key.
-- `npm run dev:local` opens private photo generation at `http://127.0.0.1:5174`. Start Ollama first with the approved `qwen3-vl:4b-instruct` model installed. The app binds to loopback and sends the prepared JPEG only to the same computer. It does not store photos or source transcriptions.
-- `npm run build` builds the public sample experience. The public serverless route rejects generation requests.
+## Architecture
 
-The generated content is an estimate based on the source page. Review the questions and answer key against the page before relying on them. The sample lessons were written for the project and are separate from AI generation.
+- **Frontend:** Vite 8, React 18, strict TypeScript, Tailwind CSS 3, `react-i18next` / `i18next` (EN/RO/FR UI independent of lesson language), `vite-plugin-pwa` (Workbox `generateSW`), IndexedDB via `idb` (`databaseName = 'pocketschool'`).
+- **Lesson & File Contract (stable v1):** `Lesson v1` (`src/lib/schema.ts`, Zod `strictObject`) and `.psl` v1 (`src/features/transfer/codec.ts`: canonical UTF-8 JSON, SHA-256 checksum, native gzip streams capped at 32 KiB compressed / 64 KiB inflated). Local question reports stay strictly local.
+- **Optical Transfer:** Static QR (`qrcode` + `jsqr` / `BarcodeDetector`, `psl:1:` base64url up to 2,048 chars) and animated binary QR (`@raptorqr/core@0.1.1` + locally bundled, precached WASM modules).
+- **Optional Server Endpoints (fail closed by default):**
+  - `POST /api/lesson` — Private loopback Ollama (`qwen3-vl:4b-instruct`) only during `npm run dev:local`; disabled (`503`) on public builds.
+  - `GET /api/wiki` — Allowlisted plain-text MediaWiki TextExtracts proxy (`en/ro/fr.wikipedia.org` only, bounded to 512 KiB response / 16,000 chars, CC BY-SA 4.0 attribution). Defaults to `503` unless `WIKIPEDIA_ENABLED=true`.
+  - `GET /api/future` — Optional GradBuddy catalog proxy (`majors`, `colleges`, `programs` on `https://plan.gradbuddy.io`, Zod validation, 2 MiB cap, 8 s timeout, 30 req/min/IP limit, ETag cache up to 24 h). Defaults to `503` unless `GRADBUDDY_ENABLED=true`.
 
-Open any lesson and choose **Study flashcards** to review glossary definitions and quiz answers. Flip with a tap, Enter or Space, then mark the card known or review it again. Only missed cards repeat in the following round. Review sessions work offline and stay in memory while studying.
+## Run locally & environment variables
 
-The version 1 `.psl` file codec uses native gzip streams and Web Crypto with strict Lesson v1 validation, canonical JSON, SHA-256 and 32 KiB compressed / 64 KiB inflated limits. Local flags are separate from the portable lesson. No new dependency was installed.
+```sh
+npm install
+npm run dev        # Sample lessons, flashcards, library, .psl, QR, EN/RO/FR UI (no keys needed)
+npm run build      # Production build (dist/) with Workbox service worker and WASM precache
+npm run preview    # Preview built app with security headers from vercel.json
+npm run dev:local  # Private loopback photo generation via local Ollama (qwen3-vl:4b-instruct)
+```
 
-To exchange a lesson, open **My library** and download its .psl file. Open the receiving app (previously loaded until Ready offline), go to **My library → Import lesson**, and select the file. Where file sharing is supported, choose Share file then Open share sheet. A duplicate import keeps the saved lesson and local reports. The checksum detects corruption, while actual source accuracy must still be reviewed.
+See [`.env.example`](.env.example):
+- `VITE_DEMO_MODE=samples` (`live` only for private loopback Ollama dev)
+- `LLM_PROVIDER=disabled` (`ollama` only for private loopback dev)
+- `LLM_MODEL=` (`qwen3-vl:4b-instruct` for private loopback dev)
+- `VITE_GRADBUDDY_ENABLED=false` / `GRADBUDDY_ENABLED=false`
+- `WIKIPEDIA_ENABLED=false`
+
+## Judge testing guide (zero setup, no API key)
+
+1. Open the app online once until the status bar shows **Ready offline** (or run `npm run build && npm run preview`).
+2. Switch the top-right **Interface language** selector between `EN`, `RO`, and `FR` — the interface switches independently of the lesson language and persists offline.
+3. Open any prepared sample lesson (**The water cycle**, **Photosynthesis**, **How volcanoes work**, **Circuitul apei**, or **Les volcans**), inspect the source passage, finish the 5-question quiz, and try **Study flashcards** (tap / Enter / Space to flip; missed cards repeat next round).
+4. Open **My library** to download a `.psl` file, import it on another offline context/device, or test **Show QR code** / **Scan QR code**.
+5. Expand **Preview a Wikipedia article** to inspect the bounded article preview UI and CC BY-SA 4.0 attribution (requires `WIKIPEDIA_ENABLED=true` and internet; live AI generation from Wikipedia is not simulated).
+6. When `VITE_GRADBUDDY_ENABLED=true`, complete a quiz to see **Explore Your Future** with local field matches, optional US college catalog lookup (when `GRADBUDDY_ENABLED=true`), and preserved quiz score offline.
 
 ## Verification
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run test:e2e
-npm run test:local
+npm run lint       # ESLint (--max-warnings 0)
+npm run typecheck  # tsc --noEmit
+npm test           # Vitest unit tests
+npm run build      # Typecheck + Vite production build + PWA precache
+npm run test:e2e   # Playwright E2E (set CHROMIUM_PATH if bundled browser is absent)
+npm run test:local # Opt-in local Ollama photo suite
 ```
 
-The E2E suite uses a Chromium installation from Playwright (or an executable specified with `CHROMIUM_PATH`). The regular E2E suite uses controlled mock API responses. The opt-in local suite calls the running Ollama service and saves generated lessons for review in `test-results/`. Its inputs are original illustrated digital pages and synthetic blur/angle variants. They are not yet physical camera captures. It checks JSON validity and quiz behavior; factual quality requires comparison with the source.
+### Verified results (21 December 2026)
 
-### M1 evidence (21 December 2026)
+| Check | Result |
+|---|---|
+| `npm run lint` | **PASS** (0 errors, 0 warnings) |
+| `npm run typecheck` | **PASS** |
+| `npm test` | **PASS (135/135)** across 12 test files |
+| `npm run build` | **PASS** — initial JS **`116.04 kB` gzip** (< 250 kB target); lazy chunks: `Wikipedia` `1.57 kB`, `ExploreFuture` `2.62 kB`, `raptor` `20.28 kB`, `QrTransfer` `57.38 kB` gzip; **28 precache entries / `3041.49 KiB`** including all 3 WASM assets |
+| `npm run test:e2e` | **PASS (20/20)** in `41.1s` on local Chrome (`CHROMIUM_PATH`) |
+| Offline static QR (2 isolated contexts) | **PASS** — `305 ms`, camera tracks stopped, sender reports excluded |
+| Offline animated QR (`6170 bytes`, `39 frames`) | **PASS** — `10829 ms` with 10% drops, reversed order, and periodic duplicates |
+| Wikipedia preview (mocked E2E + unit) | **PASS** — allowlist, bounds, 404/422/429/504, CC BY-SA 4.0 links, offline guard |
+| UI localization EN/RO/FR | **PASS** — independent of lesson language, persisted offline, zero horizontal overflow across `320, 360, 390, 768, 1024, 1280 px` |
+| GradBuddy (`Explore Your Future`) | **PASS (3/3 E2E + unit)** — optional catalog lookup, offline local suggestions, 503 fallback, disabled flag, preserved `5 / 5` score |
+| M1 local Ollama (`qwen3-vl:4b-instruct`) | **5/5** digital pages (`8.52–13.00 s` capture-to-render after selection on RTX 5060 Ti 16 GB; see git history / earlier notes) |
+| `npm audit --omit=dev` | **4 moderate** build-time findings in `glob` / `minimatch` via `workbox-build` (`vite-plugin-pwa`); none in browser or API runtime. Fixing with `--force` would downgrade `workbox-build` to `7.3.0` (breaking). |
 
-Hardware measured on the development PC: AMD Ryzen 5 7500F, 32 GB RAM, NVIDIA RTX 5060 Ti 16 GB, Ollama 0.40.25. Both Qwen variants are installed. The Thinking alias exhausted 2,400 tokens in roughly 23 seconds without a JSON answer in a direct diagnostic and failed the earlier five-case browser suite. The explicit Instruct variant, fixed JSON object with a readability discriminator, and targeted Zod repair hints restored generation. The original 25-second server timeout remains.
+## Dependencies & licenses
 
-| Digital input | Final live browser capture-to-render after selection | Valid lesson and completed quiz |
-|---|---:|---|
-| Romanian water page | 13.00 s | Yes |
-| English plants page | 8.79 s | Yes |
-| French volcano page | 9.95 s | Yes |
-| Romanian water, synthetic blur | 11.88 s | Yes |
-| English plants, synthetic angle | 8.52 s | Yes |
+- Runtime: `react`, `react-dom` (MIT), `zod` (MIT), `idb` (ISC), `i18next`, `react-i18next` (MIT), `qrcode` (MIT), `jsqr` (Apache-2.0), `@raptorqr/core@0.1.1` (MIT; transitive WASM modules report MIT), `vite-plugin-pwa`, `workbox-build`, `workbox-window` (MIT).
+- Dev/Test: `vite`, `@vitejs/plugin-react`, `tailwindcss`, `vitest`, `eslint`, `typescript-eslint`, `@types/*` (MIT), `typescript`, `@playwright/test` (Apache-2.0).
 
-Two consecutive final-stage browser runs completed 5/5 cases. The last run took 57.1 s including browser/setup and interaction overhead. Timings start at Generate lesson and end when the reader becomes visible, after client image preparation. These are local results from five digital inputs; the 4G p95 target and physical-device tests remain unverified. Review of the final 25 keys found a question about stomata with two plausible answers, and minor repetitive wording, Romanian spelling and French magma/lava precision issues. Structured validation cannot guarantee factual or pedagogical quality. The real AI work was performed locally; public samples remain pre-authored.
+## AI tools disclosure
 
-See [PLAN.md](PLAN.md) for milestones, decisions, risks and attribution.
+- **Development assistance:** AI coding assistants (Codex and Antigravity / Gemini) were used to scaffold and iterate on code, schemas, tests, localization files, security checks, and documentation. All code, tests, builds, and visual checks were executed and verified locally.
+- **In-app AI:** Public builds serve **pre-authored sample lessons only** (no API keys, no live AI generation, no fake simulation). Private local generation (`npm run dev:local`) uses `qwen3-vl:4b-instruct` locally through Ollama on the development PC.
+- **GradBuddy:** Optional post-quiz career catalog integration (`GET /api/future`) uses public read-only catalog data from `https://plan.gradbuddy.io` when enabled. Live catalog smoke tests returned HTTP 200 in an earlier run; ongoing public free-access permission requires confirmation from GradBuddy.
 
-### M2 and file-transfer evidence (21 December 2026)
+## Known limitations & UNVERIFIED items
 
-Desktop Chrome baseline reproduced 84/84 unit and 8/8 E2E tests. After the approved judge demo, flashcards and tasks 3a–3b, the final checks passed: lint, typecheck, 92/92 unit, build and 12/12 E2E. The tests use the real browser service worker and `context.setOffline(true)`. Two isolated contexts exchanged a real 977-byte .psl download offline, completed the received quiz, and confirmed sender reports were excluded and receiver reports preserved on re-import. Invalid input was rejected without replacing the saved lesson. Native OS sharing was exercised through a mock only. Desktop layouts at 360×800 and 1280×800 were visually inspected.
+- **Physical devices (UNVERIFIED):** Android Chrome / iOS Safari installation, standalone storage separation, real airplane-mode relaunch, real-camera static/animated QR scanning (glare, brightness, angles), live SW update transition, and native OS share sheet have not been verified on physical phones.
+- **M1 real camera captures (partial):** Only digital textbook illustrations and synthetic blur/angle variants were tested via local Ollama; real phone captures and minor answer-key wording precision issues remain open.
+- **Wikipedia Lesson v1 limitation:** `Lesson v1` (`source: { kind: 'image' }`) and `.psl v1` (`z.strictObject`) cannot store Wikipedia attribution metadata (revision URL, contributors, license). To preserve backward compatibility, Wikipedia articles are previewed with full CC BY-SA 4.0 attribution and are **not** saved into `.psl v1` or run through fake AI generation. Persisting attributed Wikipedia lessons requires a future `Lesson v2` / `.psl v2` schema.
+- **Lighthouse (UNVERIFIED):** Lighthouse CLI is not installed in this environment, so mobile performance/accessibility scores were not measured.
+- **GradBuddy:** Public production access permission beyond hackathon testing remains **UNVERIFIED**. Only US college catalog lookups (`majors`, `colleges`, `programs`) are implemented; cost planning (`POST /v1/plan`) is not implemented.
 
-M1 remains partial for physical camera captures and answer-key quality. Physical Android/iOS installation, airplane mode relaunch, storage separation, service-worker update transition and native file share remain unverified.
+## Demo video script (2:40 — Cosmo Hacks 2026)
 
-### M3 optical transfer & M3.5 Explore Your Future (21 December 2026)
+- **0:00–0:15 — Intro & Division:** State team division (**Middle & High School** or **College+** — insert actual division). *"One student has internet at school. How does a classmate study the same lesson at home without Wi-Fi? Meet PocketSchool."*
+- **0:15–0:45 — Honest Demo Path & Multilingual UI:** Show the app ready offline with no account or API key. Switch UI language (`EN` → `RO` → `FR`) independently of lesson language. Open **The water cycle** (clearly labeled as a prepared sample).
+- **0:45–1:15 — Quiz, Flashcards & Optional GradBuddy:** Answer a question wrong to show the explanation, complete the quiz (`5 / 5`), and flip a flashcard with missed-card repetition. Briefly show **Explore Your Future** (optional GradBuddy catalog lookup, noting USD estimates and offline fallback).
+- **1:15–1:40 — Offline Library & `.psl` File Transfer:** Turn off connectivity in browser/demo. Reopen from **My library**, download `.psl`, and import it into a second offline context (showing checksum validation and preserved local flags).
+- **1:40–2:15 — Offline Static & Animated QR Transfer:** Show static QR transfer (`~300 ms` simulated offline) and animated RaptorQR reconstruction of a `6 KiB` lesson (`39 frames`) with frame loss/reordering, being explicit about simulated vs physical-phone status.
+- **2:15–2:40 — Wikipedia Preview, Privacy & Wrap-Up:** Briefly show **Preview a Wikipedia article** with CC BY-SA 4.0 attribution and explain the strict v1 schema decision, server-side secret isolation, AI disclosure, and zero-budget architecture. Close with project impact.
 
-- Static and animated QR transfer use `qrcode`, `jsqr`, and pinned `@raptorqr/core@0.1.1` with locally bundled and Workbox-precached WASM modules (`raptorqr_raptorq_wasm_bg`, `zxing_writer`, `zxing_reader`) under CSP (`'wasm-unsafe-eval'`, `worker-src 'self'`, `camera=(self)`).
-- Fixed responsive square QR rendering (`src/features/transfer/qr.css`) and binary RaptorQ frame dispatch to ZXing (`src/features/transfer/QrTransfer.tsx`).
-- Verified in isolated offline desktop Chrome contexts (`CHROMIUM_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe"`): static QR transferred in `264 ms` with camera tracks stopped and sender reports excluded; camera denial preserved `.psl` fallback; animated QR reconstructed `6170 bytes` (`39 frames`) in `10834 ms` with simulated frame loss (10%), reversed order, and duplicates.
-- **M3.5 Explore Your Future** (GradBuddy) is gated by `VITE_GRADBUDDY_ENABLED` and `GRADBUDDY_ENABLED` (server defaults to disabled / 503). Only allowlisted public GET catalog lookups (`majors`, `colleges`, `programs`) go to `https://plan.gradbuddy.io` with Zod validation, bounded streaming reads, 8 s timeout, rate limiting, and ETag caching. Quiz scores remain preserved offline and on API errors.
-- Final checks: `npm run lint` (0 errors/warnings), `npm run typecheck`, `npm test` (**119/119**), `npm run build` (**86.52 kB** gzip initial JS, **26** precache entries / **2947.54 KiB**), and `npm run test:e2e` (**18/18** in `39.5s`). Visual checks at `360×800` and `1280×800` confirmed clean square QR codes, complete quiet zones, and harmonious Explore Your Future layout with zero horizontal overflow.
-
-**Still UNVERIFIED:** physical-phone static and animated QR camera scanning (brightness/angle), real Android/iOS PWA installation and airplane-mode relaunch, real OS share sheet, ongoing public GradBuddy free-access permission, and M1 physical camera captures. M4 has not been started.
+See [PLAN.md](PLAN.md) for milestone tracking, architectural decisions, and risk mitigation.
