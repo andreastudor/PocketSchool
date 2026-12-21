@@ -10,6 +10,7 @@ import { Icon } from './Icon'
 import { Library } from '../features/library/Library'
 import { saveLesson } from '../lib/db'
 import { Connectivity, useConnectivity } from './Connectivity'
+import { Flashcards } from '../features/flashcards/Flashcards'
 
 declare const __LOCAL_GENERATION__: boolean
 
@@ -69,16 +70,16 @@ function Home({ open, generated, online }: { open: (lesson: Lesson) => void, gen
 
 export function App() {
   const [lesson, setLesson] = useState<Lesson>()
-  const [quiz, setQuiz] = useState(false)
+  const [study, setStudy] = useState<'reader'|'quiz'|'cards'>('reader')
   const [library, setLibrary] = useState(false)
   const [warning, setWarning] = useState('')
   const navigation = useRef(0)
-  const connectivity = useConnectivity(quiz)
+  const connectivity = useConnectivity(study !== 'reader')
   const sample = lesson && allSamples.find(item => JSON.stringify(item.lesson) === JSON.stringify(lesson))
-  function navigate(next?: Lesson, start = false) {
+  function navigate(next?: Lesson, mode: 'reader'|'quiz'|'cards' = 'reader') {
     navigation.current++
     setLesson(next)
-    setQuiz(start)
+    setStudy(mode)
     setLibrary(false)
     if (!next) setWarning('')
     window.scrollTo(0, 0)
@@ -108,11 +109,12 @@ export function App() {
       {warning && <p className="storage-message" role="alert">{warning}</p>}
       {library ? <Library open={item => navigate(item)} home={() => navigate()} /> :
       !lesson ? <Home open={openSample} generated={(item, message) => { setWarning(message ?? ''); navigate(item) }} online={connectivity.online} /> : <>
-        <button className="link back" onClick={() => navigate(quiz ? lesson : undefined)}>
-          <Icon name="arrow" />{quiz ? 'Back to lesson' : 'All lessons'}
+        <button className="link back" onClick={() => navigate(study !== 'reader' ? lesson : undefined)}>
+          <Icon name="arrow" />{study !== 'reader' ? 'Back to lesson' : 'All lessons'}
         </button>
-        {quiz ? <Quiz lesson={lesson} home={() => navigate()} /> :
-          <Reader lesson={lesson} sample={sample} start={() => navigate(lesson, true)} />}
+        {study === 'quiz' ? <Quiz lesson={lesson} home={() => navigate()} /> :
+          study === 'cards' ? <Flashcards lesson={lesson} back={() => navigate(lesson)} /> :
+          <Reader lesson={lesson} sample={sample} start={() => navigate(lesson, 'quiz')} review={() => navigate(lesson, 'cards')} />}
       </>}
     </main>
   </>

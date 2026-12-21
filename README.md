@@ -10,6 +10,8 @@ PocketSchool prepares a lesson with a summary, glossary and five questions from 
 
 The generated content is an estimate based on the source page. Review the questions and answer key against the page before relying on them. The sample lessons were written for the project and are separate from AI generation.
 
+Open any lesson and choose **Study flashcards** to review glossary definitions and quiz answers. Flip with a tap, Enter or Space, then mark the card known or review it again. Only missed cards repeat in the following round. Review sessions work offline and stay in memory while studying.
+
 ## Verification
 
 ```sh

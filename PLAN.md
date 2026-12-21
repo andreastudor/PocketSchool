@@ -119,6 +119,8 @@ S ≈ 1–2 hours, M ≈ 3–5 hours, L ≈ 6–8 hours for one contributor. Pat
 
 **Approved follow-up (21 December 2026).** Baseline rerun: lint, typecheck, 84/84 unit tests, production build and 8/8 E2E on installed desktop Chrome. Step 1 adds a clear demo entry, three original prepared English lessons (water cycle, photosynthesis, volcanoes), retains the Romanian and French samples, and renames the display brand to PocketSchool by approval. All five lessons are bundled and the three English ones completed offline without API traffic. Step 1 verification: 85/85 unit, 9/9 E2E, lint/typecheck/build pass, visual checks 360×800 and 1280×800.
 
+**Step 2, flashcards.** Derive term/definition and question/answer cards from Lesson v1. Session-only progress, explicit keyboard/touch reveal and self-assessment, subsequent rounds contain only missed cards. No scheduling, AI calls or additional stored state. App updates are deferred during a card review. Verification: 87/87 unit, 10/10 E2E, lint/typecheck/build passed, both desktop and mobile layouts inspected.
+
 | ID | Task and files | Acceptance | Size | Needs |
 |---|---|---|---|---|
 | 3a | Implement the versioned codec in §B. `features/transfer/codec.ts`, `tests/unit/codec.test.ts` | Byte round trip preserves Unicode, IDs and question order. Corrupt, oversized and future formats fail safely. Flags never travel. | M | 2a |

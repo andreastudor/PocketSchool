@@ -123,6 +123,18 @@ summary { padding: 12px 0; color: var(--blue); font-size: 16px; font-weight: 650
 .delete-lesson:hover { text-decoration:underline; }
 .storage-message { background:#fff3d4; color:#644811; padding:12px 16px; border-radius:12px; margin-bottom:16px; }
 .report-question { font-size:14px; margin-top:12px; }
+.review-again { color:var(--blue); border:1.5px solid var(--blue); border-radius:14px; min-height:54px; padding:12px 16px; }
+.review-again:enabled:hover { background:#ebf1ff; }
+.flash-entry { width:100%; margin-top:12px; }
+.flashcards > .meta { margin:12px 0; }
+.flip-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; width:100%; min-height:260px; padding:24px; border:2px solid #d5e2ff; border-radius:20px; background:#edf4ff; text-align:center; }
+.flip-card[aria-pressed=true] { background:#e9f9f2; border-color:#acd9c7; }
+.card-side,.card-hint { font-size:14px; color:var(--text); font-weight:550; }
+.card-content { font-weight:750; font-size:clamp(22px,4vw,32px); line-height:1.35; }
+.card-explanation { font-size:16px; font-weight:500; color:var(--text); }
+.review-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+.review-actions .primary { margin:0; }
+.review-actions button:disabled { background:#e7edf7; color:#465777; border-color:#dce4ef; }
 @media (prefers-reduced-motion:no-preference) and (hover:hover) {
   .tile { transition: transform .18s, box-shadow .18s; }
   .tile:hover { transform: translateY(-4px); box-shadow: 0 8px 18px #293e711c; }

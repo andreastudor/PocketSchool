@@ -2,9 +2,9 @@ import { Icon } from '../../app/Icon'
 import { languages, type Lesson } from '../../lib/schema'
 import type { Sample } from '../generate/samples'
 
-type Props = { lesson: Lesson, sample?: Sample, start: () => void }
+type Props = { lesson: Lesson, sample?: Sample, start: () => void, review: () => void }
 
-export function Reader({ lesson, sample, start }: Props) {
+export function Reader({ lesson, sample, start, review }: Props) {
   return <article className="panel reader">
     <div className="meta">{sample ? 'Prepared sample · Sample lesson' : 'AI-generated · Check facts against your page'} · <span lang={lesson.lang}>{languages[lesson.lang]}</span></div>
     <h1 lang={lesson.lang}>{lesson.title}</h1>
@@ -26,5 +26,6 @@ export function Reader({ lesson, sample, start }: Props) {
       </div>)}
     </dl>
     <button className="primary" onClick={start}>Start quiz <Icon name="arrow" /></button>
+    <button className="review-again flash-entry" onClick={review}>Study flashcards</button>
   </article>
 }
