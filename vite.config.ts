@@ -10,6 +10,31 @@ import type { LLMProvider } from './src/lib/llm/provider.js'
 import { createLessonHandler } from './src/server/lesson.js'
 import { developmentProvider, isPrivateRequest } from './src/server/provider.js'
 import { createFutureHandler } from './src/server/gradbuddy/provider.js'
+import { createWikiHandler } from './src/server/wiki.js'
+
+function wikiApi(enabled: boolean, requirePrivate = false): Connect.NextHandleFunction {
+  const disabled = createWikiHandler({ enabled: false })
+  const handle = createWikiHandler({ enabled })
+  return async (req, res) => {
+    const ip = req.socket.remoteAddress
+    const tls = 'encrypted' in req.socket && req.socket.encrypted === true
+    const allowed = enabled && (!requirePrivate || isPrivateRequest(ip, req.headers, tls))
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    res.once('close', abort)
+    try {
+      const request = new Request('http://localhost/api/wiki' + (req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''), {
+        method: req.method === 'GET' ? 'GET' : 'POST',
+        signal: controller.signal,
+      })
+      const response = await (allowed ? handle : disabled)(request, ip ?? 'unknown')
+      if (!res.destroyed) {
+        res.writeHead(response.status, Object.fromEntries(response.headers))
+        res.end(await response.text())
+      }
+    } finally { res.off('close', abort) }
+  }
+}
 
 function futureApi(enabled: boolean): Connect.NextHandleFunction {
   const handle = createFutureHandler({ enabled })
@@ -69,7 +94,7 @@ function lessonApi(provider?: LLMProvider): Connect.NextHandleFunction {
 }
 
 export default defineConfig(({ mode, command, isPreview }) => {
-  const env = loadEnv(mode, process.cwd(), ['VITE_DEMO_MODE', 'LLM_PROVIDER', 'LLM_MODEL', 'GRADBUDDY_ENABLED'])
+  const env = loadEnv(mode, process.cwd(), ['VITE_DEMO_MODE', 'LLM_PROVIDER', 'LLM_MODEL', 'GRADBUDDY_ENABLED', 'WIKIPEDIA_ENABLED'])
   const provider = command === 'serve' && !isPreview ? developmentProvider(mode, env) : undefined
   const mock = command === 'build' && mode === 'e2e' && env.VITE_DEMO_MODE === 'live'
   const deployment = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
@@ -130,10 +155,12 @@ export default defineConfig(({ mode, command, isPreview }) => {
         configureServer(server) {
           server.middlewares.use('/api/lesson', lessonApi(provider))
           server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
+          server.middlewares.use('/api/wiki', wikiApi(env.WIKIPEDIA_ENABLED === 'true', true))
         },
         configurePreviewServer(server) {
           server.middlewares.use('/api/lesson', lessonApi())
           server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
+          server.middlewares.use('/api/wiki', wikiApi(env.WIKIPEDIA_ENABLED === 'true', false))
         },
       },
     ],
