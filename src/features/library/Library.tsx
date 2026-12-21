@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../app/Icon'
 import { deleteLesson, listLessons, requestPersistence } from '../../lib/db'
 import { languages, type Lesson } from '../../lib/schema'
@@ -7,6 +8,7 @@ import { ImportLesson, LessonFiles } from '../transfer/FileTransfer'
 const SendQr=lazy(()=>import('../transfer/QrTransfer').then(m=>({default:m.SendQr})))
 const ScanQr=lazy(()=>import('../transfer/QrTransfer').then(m=>({default:m.ScanQr})))
 export function Library({ open, home, onTransferActive }: { open: (lesson: Lesson) => void, home: () => void, onTransferActive?: (active:boolean)=>void }) {
+  const { t } = useTranslation()
   const [lessons, setLessons] = useState<Lesson[]>()
   const [error, setError] = useState('')
   const [storage, setStorage] = useState('')
@@ -23,10 +25,10 @@ export function Library({ open, home, onTransferActive }: { open: (lesson: Lesso
   useEffect(() => {
     let active = true
     listLessons().then(items => { if (active) setLessons(items) }).catch(() => {
-      if (active) setError('Your saved lessons could not be opened. Try again after reloading.')
+      if (active) setError(t('library.openError'))
     })
     return () => { active = false }
-  }, [])
+  }, [t])
 
   async function remove() {
     if (!selected || busy) return
@@ -37,59 +39,59 @@ export function Library({ open, home, onTransferActive }: { open: (lesson: Lesso
       setLessons(items => items?.filter(item => item.id !== selected.id))
       dialog.current?.close()
     } catch {
-      setError('Could not delete the lesson. Your saved lesson is still available.')
+      setError(t('library.deleteError'))
       dialog.current?.close()
     } finally { setBusy(false) }
   }
 
   return <section className="library">
-    <h1>My library</h1>
-    <p>Lessons saved on this device are available without internet.</p>
+    <h1>{t('library.title')}</h1>
+    <p>{t('library.subtitle')}</p>
     {error && <p className="storage-message" role="alert">{error}</p>}
-    {lessons === undefined && !error && <p role="status">Opening your library…</p>}
+    {lessons === undefined && !error && <p role="status">{t('library.opening')}</p>}
     <ImportLesson loading={lessons === undefined && !error} imported={item => setLessons(current => {
       const existing = current ?? []
       return existing.some(lesson => lesson.id === item.id) ? existing : [item,...existing]
     })} />
-    <button className="link" onClick={()=>setQr('scan')}>Scan QR code</button>
+    <button className="link" onClick={()=>setQr('scan')}>{t('library.scanQr')}</button>
     {lessons?.length === 0 && <div className="panel library-empty">
-      <Icon name="book" /><h2>No saved lessons yet</h2>
-      <p>Open a sample lesson to save it to your library.</p>
-      <button className="primary" onClick={home}>Explore lessons</button>
+      <Icon name="book" /><h2>{t('library.emptyTitle')}</h2>
+      <p>{t('library.emptyBody')}</p>
+      <button className="primary" onClick={home}>{t('library.exploreLessons')}</button>
     </div>}
     {lessons?.length ? <ul className="library-list">
       {lessons.map(lesson => <li key={lesson.id}>
         <div className="library-row">
         <button className="saved-lesson" onClick={() => open(lesson)}>
           <span className="saved-icon"><Icon name="book" /></span>
-          <span><strong lang={lesson.lang}>{lesson.title}</strong><span className="meta">{languages[lesson.lang]} · 5 questions</span></span>
+          <span><strong lang={lesson.lang}>{lesson.title}</strong><span className="meta">{languages[lesson.lang]} · {t('home.questionsCount', { count: lesson.questions.length })}</span></span>
           <Icon name="arrow" />
         </button>
-        <button className="delete-lesson" aria-label={'Delete ' + lesson.title} onClick={() => {
+        <button className="delete-lesson" aria-label={t('library.deleteAria', { title: lesson.title })} onClick={() => {
           setSelected(lesson)
           dialog.current?.showModal()
-        }}>Delete</button>
+        }}>{t('library.delete')}</button>
         </div>
         <LessonFiles lesson={lesson} />
-        <button className="link" onClick={()=>setQr(lesson)}>Show QR code</button>
+        <button className="link" onClick={()=>setQr(lesson)}>{t('library.showQr')}</button>
       </li>)}
     </ul> : null}
     <button className="link" onClick={async () => {
       try {
         setStorage(await requestPersistence()
-          ? 'Your browser granted persistent storage.'
-          : 'Persistent storage was not granted. Lessons are still available but the browser may clear them.')
-      } catch { setStorage('Persistent storage is unavailable. Your browser may clear saved lessons.') }
-    }}>Protect saved lessons</button>
+          ? t('library.persistGranted')
+          : t('library.persistDenied'))
+      } catch { setStorage(t('library.persistUnavailable')) }
+    }}>{t('library.protect')}</button>
     {storage && <p className="storage-message" role="status">{storage}</p>}
     <dialog ref={dialog} aria-labelledby="delete-title" onCancel={event => { if (busy) event.preventDefault() }}>
-      <h2 id="delete-title">Delete saved lesson?</h2>
-      <p><span lang={selected?.lang}>{selected?.title}</span> and its local reports will be removed from this device.</p>
-      <button className="primary" disabled={busy} onClick={remove}>Delete lesson</button>
-      <button className="link" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
+      <h2 id="delete-title">{t('library.deleteDialogTitle')}</h2>
+      <p>{t('library.deleteDialogBody', { title: selected?.title ?? '' })}</p>
+      <button className="primary" disabled={busy} onClick={remove}>{t('library.deleteConfirm')}</button>
+      <button className="link" disabled={busy} onClick={() => dialog.current?.close()}>{t('library.cancel')}</button>
     </dialog>
-    <dialog ref={qrDialog} aria-label="Lesson QR transfer" onCancel={closeQr}>
-      {qr && <Suspense fallback={<p role="status">Loading QR tools…</p>}>
+    <dialog ref={qrDialog} aria-label={t('library.qrDialogLabel')} onCancel={closeQr}>
+      {qr && <Suspense fallback={<p role="status">{t('library.loadingQr')}</p>}>
         {qr==='scan'?<ScanQr close={closeQr} imported={item=>setLessons(current=>(current??[]).some(l=>l.id===item.id)?current:[item,...(current??[])])} open={item=>{closeQr();open(item)}}/>:<SendQr lesson={qr} close={closeQr}/>}
       </Suspense>}
     </dialog>

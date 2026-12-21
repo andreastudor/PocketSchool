@@ -1,16 +1,17 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { saveLesson } from '../../lib/db'
 import type { Lesson } from '../../lib/schema'
 import { CodecError, decodeLesson, encodeLesson } from './codec'
 
-function message(error: unknown) {
+function messageKey(error: unknown) {
   if (error instanceof CodecError) {
-    if (error.code === 'too_large') return 'This file exceeds the lesson size limits (32 KiB compressed, 64 KiB unpacked).'
-    if (error.code === 'unsupported') return 'Your browser does not support secure gzip lesson files.'
-    if (error.code === 'checksum') return 'The lesson checksum does not match. Ask for a new copy.'
-    return 'This is not a valid .psl lesson file or the format is unsupported.'
+    if (error.code === 'too_large') return 'transfer.tooLarge'
+    if (error.code === 'unsupported') return 'transfer.unsupported'
+    if (error.code === 'checksum') return 'transfer.checksum'
+    return 'transfer.invalid'
   }
-  return 'The lesson could not be saved or shared. Please try again.'
+  return 'transfer.saveFailed'
 }
 
 function filename(lesson: Lesson) {
@@ -28,6 +29,7 @@ function canShareFile(file: File) {
 }
 
 export function ImportLesson({ imported, loading }: { imported: (lesson: Lesson) => void, loading: boolean }) {
+  const { t } = useTranslation()
   const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -45,21 +47,22 @@ export function ImportLesson({ imported, loading }: { imported: (lesson: Lesson)
       const lesson = await decodeLesson(file)
       const saved = await saveLesson(lesson)
       imported(saved)
-      setNotice('Lesson available in your library. If it was already saved, the original and your reports were kept.')
-    } catch (problem) { setError(message(problem)) }
+      setNotice(t('transfer.importedNotice'))
+    } catch (problem) { setError(t(messageKey(problem))) }
     finally { setBusy(false) }
   }
 
-  return <section className="file-import" aria-label="Import a lesson">
-    <div><strong>Have a lesson file?</strong><p>Open a .psl file from this device. Internet is not needed.</p></div>
+  return <section className="file-import" aria-label={t('transfer.importRegion')}>
+    <div><strong>{t('transfer.haveFile')}</strong><p>{t('transfer.importIntro')}</p></div>
     <input ref={picker} id="import-lesson" type="file" accept=".psl,application/gzip,application/octet-stream" hidden onChange={importFile} />
-    <button className="primary" disabled={busy || loading} onClick={() => picker.current?.click()}>{busy ? 'Importing…' : 'Import lesson'}</button>
+    <button className="primary" disabled={busy || loading} onClick={() => picker.current?.click()}>{busy ? t('transfer.importing') : t('transfer.importLesson')}</button>
     {notice && <p className="file-notice" role="status">{notice}</p>}
     {error && <p className="storage-message" role="alert">{error}</p>}
   </section>
 }
 
 export function LessonFiles({ lesson }: { lesson: Lesson }) {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [readyToShare, setReadyToShare] = useState<File>()
@@ -78,7 +81,7 @@ export function LessonFiles({ lesson }: { lesson: Lesson }) {
       anchor.click()
       anchor.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    } catch (problem) { setError(message(problem)) }
+    } catch (problem) { setError(t(messageKey(problem))) }
     finally { setBusy(false) }
   }
 
@@ -91,7 +94,7 @@ export function LessonFiles({ lesson }: { lesson: Lesson }) {
         if (!canShareFile(file)) throw new CodecError('unsupported')
         // A separate tap invokes the native sheet directly with user activation.
         setReadyToShare(file)
-      } catch (problem) { setError(message(problem) + ' You can download the file instead.') }
+      } catch (problem) { setError(t(messageKey(problem))) }
       finally { setBusy(false) }
       return
     }
@@ -101,14 +104,14 @@ export function LessonFiles({ lesson }: { lesson: Lesson }) {
       setReadyToShare(undefined)
     } catch (problem) {
       if (!(problem instanceof DOMException && problem.name === 'AbortError')) {
-        setError('Sharing was unavailable. You can download the file instead.')
+        setError(t('transfer.shareUnavailable'))
       }
     } finally { setBusy(false) }
   }
 
   return <div className="file-actions">
-    <button className="link" disabled={busy} aria-label={'Download ' + lesson.title + ' as .psl'} onClick={download}>Download .psl</button>
-    {shareSupported && <button className="link" disabled={busy} onClick={share}>{readyToShare ? 'Open share sheet' : 'Share file'}</button>}
+    <button className="link" disabled={busy} aria-label={t('transfer.downloadLabel', { title: lesson.title })} onClick={download}>{t('transfer.download')}</button>
+    {shareSupported && <button className="link" disabled={busy} onClick={share}>{readyToShare ? t('transfer.openShareSheet') : t('transfer.shareFile')}</button>}
     {error && <p role="alert" className="storage-message">{error}</p>}
   </div>
 }

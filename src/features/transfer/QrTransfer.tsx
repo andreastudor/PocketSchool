@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import type { Lesson } from '../../lib/schema'
@@ -10,6 +11,7 @@ import './qr.css'
 type Props = { close: () => void }
 
 export function SendQr({lesson,close}: Props & {lesson:Lesson}) {
+  const { t } = useTranslation()
   const canvas = useRef<HTMLCanvasElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const [detail,setDetail] = useState('')
@@ -49,20 +51,20 @@ export function SendQr({lesson,close}: Props & {lesson:Lesson}) {
     return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',hide)}
   },[frames.length,fps,playing])
   return <section className="qr-transfer">
-    <h2>Share lesson</h2><p>{lesson.title}</p>
-    <p>Ask the other device to open My library and choose Scan QR code. Both devices can stay offline.</p>
-    <div ref={frame} className="qr-frame" hidden={!detail}><canvas ref={canvas} aria-label="Lesson QR code" /></div>
-    {detail && <><p className="meta">{detail}</p><button className="link" onClick={()=>void frame.current?.requestFullscreen?.().catch(()=>undefined)}>Fullscreen</button></>}
+    <h2>{t('qr.shareTitle')}</h2><p>{lesson.title}</p>
+    <p>{t('qr.shareIntro')}</p>
+    <div ref={frame} className="qr-frame" hidden={!detail}><canvas ref={canvas} aria-label={t('qr.canvasLabel')} /></div>
+    {detail && <><p className="meta">{detail}</p><button className="link" onClick={()=>void frame.current?.requestFullscreen?.().catch(()=>undefined)}>{t('qr.fullscreen')}</button></>}
     {frames.length>0&&<>
-      <p>Animated codes change rapidly and may affect people with photosensitivity. You can download a non-flashing file instead.</p>
-      <p aria-live="off">Transmitting frame {index+1} of {frames.length}. The receiver shows its own progress.</p>
-      <label>Speed <select value={fps} onChange={event=>setFps(Number(event.target.value))}><option value={2}>2 frames/s</option><option value={4}>4 frames/s</option></select></label>
-      <button className="primary" onClick={()=>setPlaying(p=>!p)}>{playing?'Pause animation':'Start or resume animation'}</button>
-      <button className="link" onClick={()=>{setPlaying(false);setIndex(0)}}>Restart animation</button>
+      <p>{t('qr.flashWarning')}</p>
+      <p aria-live="off">{t('qr.frameStatus', { current: index + 1, total: frames.length })}</p>
+      <label>{t('qr.speed')} <select value={fps} onChange={event=>setFps(Number(event.target.value))}><option value={2}>{t('qr.fpsOption', { count: 2 })}</option><option value={4}>{t('qr.fpsOption', { count: 4 })}</option></select></label>
+      <button className="primary" onClick={()=>setPlaying(p=>!p)}>{playing?t('qr.pause'):t('qr.startResume')}</button>
+      <button className="link" onClick={()=>{setPlaying(false);setIndex(0)}}>{t('qr.restart')}</button>
     </>}
     {error && <p role="alert">{error}</p>}
-    {!error && !detail && <p role="status">Preparing QR…</p>}
-    <button className="primary" onClick={close}>Close QR</button>
+    {!error && !detail && <p role="status">{t('qr.preparing')}</p>}
+    <button className="primary" onClick={close}>{t('qr.close')}</button>
   </section>
 }
 
@@ -70,6 +72,7 @@ type BarcodeReader = { detect(input:HTMLCanvasElement):Promise<{rawValue:string}
 type BarcodeCtor = new(options:{formats:string[]})=>BarcodeReader
 
 export function ScanQr({close, imported,open}: Props & {imported:(lesson:Lesson)=>void,open:(lesson:Lesson)=>void}) {
+  const { t } = useTranslation()
   const video=useRef<HTMLVideoElement>(null)
   const stream=useRef<MediaStream>()
   const token=useRef(0)
@@ -102,7 +105,7 @@ export function ScanQr({close, imported,open}: Props & {imported:(lesson:Lesson)
     const generation=token.current
     setCandidate(undefined);setSaved(undefined);setError('');setProgress('');setActive(true)
     try {
-      if(!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is not available in this browser. Import a lesson file instead.')
+      if(!navigator.mediaDevices?.getUserMedia) throw new Error(t('qr.cameraUnavailable'))
       const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})
       if(token.current!==generation){camera.getTracks().forEach(track=>track.stop());return}
       stream.current=camera
@@ -118,7 +121,7 @@ export function ScanQr({close, imported,open}: Props & {imported:(lesson:Lesson)
       const deadline=Date.now()+120000
       async function tick() {
         if(token.current!==generation) return
-        if(Date.now()>deadline){stop();setActive(false);setError('Scanning timed out. Try again or import the file.');return}
+        if(Date.now()>deadline){stop();setActive(false);setError(t('qr.scanTimeout'));return}
         try {
         const source=video.current
         if(source && source.readyState>=2 && source.videoWidth && source.videoHeight){
@@ -149,37 +152,37 @@ export function ScanQr({close, imported,open}: Props & {imported:(lesson:Lesson)
                 bytes=await receiver.current.push(decoded.bytes)
                 if(token.current!==generation)return
                 setError('')
-                setProgress(`${receiver.current.count} frames received · approx. ${receiver.current.needed} needed`)
+                setProgress(t('qr.progress', { count: receiver.current.count, needed: receiver.current.needed }))
               }
               if(!bytes){if(token.current===generation)timer.current=window.setTimeout(()=>void tick(),125);return}
               const lesson=await decodeLesson(bytes)
               if(token.current===generation){stop();setActive(false);setCandidate(lesson);return}
-            }catch{if(token.current===generation){receiver.current?.close();receiver.current=undefined;setProgress('');setError('This QR code is invalid, mixed or unsupported. Try a PocketSchool code or file.')}}
+            }catch{if(token.current===generation){receiver.current?.close();receiver.current=undefined;setProgress('');setError(t('qr.invalidQr'))}}
           }
         }
-        }catch{if(token.current===generation){stop();setActive(false);setError('Camera scanning stopped. Try again or import the file.');return}}
+        }catch{if(token.current===generation){stop();setActive(false);setError(t('qr.scanStopped'));return}}
         if(token.current===generation)timer.current=window.setTimeout(()=>void tick(),125)
       }
       await tick()
     }catch(err){
-      if(token.current===generation){stop();setActive(false);setError(err instanceof DOMException && err.name==='NotAllowedError'?'Camera permission denied. Import the .psl file instead.':err instanceof Error?err.message:'Could not open camera. Import the file instead.')}
+      if(token.current===generation){stop();setActive(false);setError(err instanceof DOMException && err.name==='NotAllowedError'?t('qr.cameraDenied'):err instanceof Error?err.message:t('qr.cameraUnavailable'))}
     }
   }
   async function confirm(){
     if(!candidate||busy)return
     setBusy(true)
     try{const item=await saveLesson(candidate);imported(item);setSaved(item);setCandidate(undefined)}
-    catch{setError('Could not save this lesson. Try again.')}
+    catch{setError(t('qr.saveError'))}
     finally{setBusy(false)}
   }
   return <section className="qr-transfer">
-    <h2>Scan QR code</h2><p>Hold the whole QR code inside the camera view. No images leave your device.</p>
+    <h2>{t('qr.scanTitle')}</h2><p>{t('qr.scanIntro')}</p>
     <video ref={video} className="qr-video" playsInline muted hidden={!active} />
-    {active?<p role="status">Looking for a lesson QR…</p>:!candidate&&!saved&&<button className="primary" onClick={()=>void start()}>Start camera</button>}
+    {active?<p role="status">{t('qr.looking')}</p>:!candidate&&!saved&&<button className="primary" onClick={()=>void start()}>{t('qr.startCamera')}</button>}
     {active&&progress&&<p role="status">{progress}</p>}
     {error&&<p role="alert">{error}</p>}
-    {candidate&&<><p>Import <strong>{candidate.title}</strong>?</p><button className="primary" disabled={busy} onClick={()=>void confirm()}>Confirm import</button><button className="link" onClick={()=>void start()}>Scan another</button></>}
-    {saved&&<><p role="status">Lesson available in your library. Existing copies and local reports are kept.</p><button className="primary" onClick={()=>open(saved)}>Open imported lesson</button></>}
-    <button className="link" onClick={()=>{stop();close()}}>Cancel scanning · use file instead</button>
+    {candidate&&<><p>{t('qr.confirmPrompt', { title: candidate.title })}</p><button className="primary" disabled={busy} onClick={()=>void confirm()}>{t('qr.confirmImport')}</button><button className="link" onClick={()=>void start()}>{t('qr.scanAnother')}</button></>}
+    {saved&&<><p role="status">{t('qr.savedNotice')}</p><button className="primary" onClick={()=>open(saved)}>{t('qr.openImported')}</button></>}
+    <button className="link" onClick={()=>{stop();close()}}>{t('qr.cancelScan')}</button>
   </section>
 }

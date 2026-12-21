@@ -1,4 +1,5 @@
 import { useEffect,useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { fetchCatalog } from '../../lib/gradbuddy/client'
 import { collegesSchema,majorsSchema,programsSchema,type Degree,type Major,type Operation } from '../../lib/gradbuddy/schema'
 import type { StudyField } from './topicMatching'
@@ -35,6 +36,7 @@ function Earnings({major}:{major:Major}) {
   </div>
 }
 export default function ExploreFuture({fields,close}:{fields:StudyField[],close:()=>void}) {
+  const { t } = useTranslation()
   const [online,setOnline]=useState(navigator.onLine)
   const [selected,setSelected]=useState(fields[0]?.code??'')
   const [degree,setDegree]=useState<Degree>('bachelors')
@@ -63,42 +65,42 @@ export default function ExploreFuture({fields,close}:{fields:StudyField[],close:
   const loading=catalog.loading||colleges.loading||programs.loading
   const error=catalog.error||colleges.error||programs.error
   return <div className="future-explore">
-    <button className="link" onClick={close}>Back to quiz result</button>
-    <h2>Explore Your Future</h2>
-    <p>United States education data. Estimates in USD do not guarantee earnings. Verify programs with the institution before making decisions.</p>
+    <button className="link" onClick={close}>{t('future.back')}</button>
+    <h2>{t('future.title')}</h2>
+    <p>{t('future.disclaimer')}</p>
     {fields.length>0&&<ul className="future-local">{fields.map(field=><li key={field.code}>{field.name}</li>)}</ul>}
-    {!online&&<p role="status">You are offline. Local field suggestions are available above; connect to view university data.</p>}
-    {error&&<div role="alert">GradBuddy data is unavailable. <button className="link" onClick={()=>setRevision(i=>i+1)}>Try again</button></div>}
-    {loading&&<p role="status">Loading GradBuddy data…</p>}
-    <label>Degree
+    {!online&&<p role="status">{t('future.offline')}</p>}
+    {error&&<div role="alert">{t('future.unavailable')} <button className="link" onClick={()=>setRevision(i=>i+1)}>{t('future.tryAgain')}</button></div>}
+    {loading&&<p role="status">{t('future.loadingData')}</p>}
+    <label>{t('future.degree')}
       <select value={degree} onChange={event=>{setDegree(event.target.value as Degree);setCollege('')}}>
-        <option value="bachelors">Bachelor’s</option><option value="associates">Associate’s</option><option value="masters">Master’s</option>
+        <option value="bachelors">{t('future.bachelors')}</option><option value="associates">{t('future.associates')}</option><option value="masters">{t('future.masters')}</option>
       </select>
     </label>
-    {related.length>0&&<section aria-label="Related program comparison"><h3>Related program comparison</h3>
-      {related.map(major=><article className="future-program" key={major.cip_code}><h4>{major.name}</h4><Earnings major={major}/><button className="link" onClick={()=>setSelected(major.cip_code)}>Explore this field</button></article>)}
+    {related.length>0&&<section aria-label={t('future.relatedHeading')}><h3>{t('future.relatedHeading')}</h3>
+      {related.map(major=><article className="future-program" key={major.cip_code}><h4>{major.name}</h4><Earnings major={major}/><button className="link" onClick={()=>setSelected(major.cip_code)}>{t('future.exploreField')}</button></article>)}
     </section>}
     {majors.length>0&&<>
-      <label>Search fields of study<input value={fieldSearch} onChange={e=>setFieldSearch(e.target.value)} placeholder="e.g. Biology"/></label>
-      <label>Field of study<select value={selected} onChange={e=>setSelected(e.target.value)}>
-        <option value="">Choose field</option>
+      <label>{t('future.searchFields')}<input value={fieldSearch} onChange={e=>setFieldSearch(e.target.value)} placeholder={t('future.searchFieldsPlaceholder')}/></label>
+      <label>{t('future.fieldOfStudy')}<select value={selected} onChange={e=>setSelected(e.target.value)}>
+        <option value="">{t('future.chooseField')}</option>
         {majors.filter(major=>major.cip_code===selected||major.name.toLowerCase().includes(fieldSearch.toLowerCase())).map(major=><option key={major.cip_code} value={major.cip_code}>{major.name}</option>)}
       </select></label>
-      {selectedMajor&&<article className="future-program"><h3>National estimate</h3><p>{selectedMajor.name}</p><Earnings major={selectedMajor}/></article>}
+      {selectedMajor&&<article className="future-program"><h3>{t('future.nationalEstimate')}</h3><p>{selectedMajor.name}</p><Earnings major={selectedMajor}/></article>}
     </>}
-    <h3>Find a college</h3>
-    <label>US state<select value={state} onChange={e=>{setState(e.target.value);setCollege('');setLookup(false)}}>{states.map(item=><option key={item}>{item}</option>)}</select></label>
-    <button className="review-again" disabled={!online} onClick={()=>{setLookup(true);setRevision(i=>i+1)}}>Find colleges</button>
+    <h3>{t('future.findCollege')}</h3>
+    <label>{t('future.usState')}<select value={state} onChange={e=>{setState(e.target.value);setCollege('');setLookup(false)}}>{states.map(item=><option key={item}>{item}</option>)}</select></label>
+    <button className="review-again" disabled={!online} onClick={()=>{setLookup(true);setRevision(i=>i+1)}}>{t('future.findColleges')}</button>
     {collegeResult.success&&<>
-      <label>Search college<input value={collegeSearch} onChange={e=>setCollegeSearch(e.target.value)} placeholder="College name"/></label>
-      {available.length===0&&<p>No colleges match this search and degree.</p>}
-      <label>College<select value={college} onChange={e=>setCollege(e.target.value)}>
-        <option value="">Select a college</option>
+      <label>{t('future.searchCollege')}<input value={collegeSearch} onChange={e=>setCollegeSearch(e.target.value)} placeholder={t('future.searchCollegePlaceholder')}/></label>
+      {available.length===0&&<p>{t('future.noColleges')}</p>}
+      <label>{t('future.college')}<select value={college} onChange={e=>setCollege(e.target.value)}>
+        <option value="">{t('future.selectCollege')}</option>
         {available.map(item=><option value={item.unit_id} key={item.unit_id}>{item.name}</option>)}
       </select></label>
     </>}
     {programResult.success&&<article className="future-program"><h3>{programResult.data.college.name}</h3>
-      <p>{degree} · {chosen?.name??'Choose a field of study'}</p>
+      <p>{degree} · {chosen?.name??t('future.chooseField')}</p>
       {chosen&&<><p>{chosen.at_school===true?'School reports pay for this field.':'School-specific reporting unavailable; this does not establish program availability.'}</p><Earnings major={chosen}/></>}
       <h4>Fields with reported school pay</h4>
       <select aria-label="Reported school field" value={chosen?.at_school?selected:''} onChange={e=>setSelected(e.target.value)}>
@@ -106,6 +108,6 @@ export default function ExploreFuture({fields,close}:{fields:StudyField[],close:
         {programResult.data.majors.filter(m=>m.at_school).map(m=><option key={m.cip_code} value={m.cip_code}>{m.name}</option>)}
       </select>
     </article>}
-    <p className="future-credit">Powered by GradBuddy · Public catalog data</p>
+    <p className="future-credit">{t('future.credit')}</p>
   </div>
 }

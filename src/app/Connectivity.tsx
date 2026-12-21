@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import './pwa.css'
 
 interface InstallEvent extends Event {
@@ -159,25 +160,25 @@ export function Connectivity({
   online, offlineReady, updateReady, canInstall, install, applyUpdate,
   installing, installHint, updateBlocked, error,
 }: ReturnType<typeof useConnectivity>) {
-  return <aside aria-label="Connection and installation" className="pwa-status">
+  const { t } = useTranslation()
+  return <aside aria-label={t('connectivity.ariaLabel')} className="pwa-status">
     <div className="pwa-status-inner">
       <div className="pwa-status-label" role="status">
         <span className={online ? 'pwa-dot' : 'pwa-dot pwa-dot-offline'} />
-        <span>{online ? 'Online' : 'Offline'}</span>
-        <span className="pwa-detail">{offlineReady ? 'Ready offline' :
-          import.meta.env.DEV ? 'Preview the built app to use offline' : 'Preparing offline access'}</span>
+        <span>{online ? t('connectivity.online') : t('connectivity.offline')}</span>
+        <span className="pwa-detail">{offlineReady ? t('connectivity.readyOffline') :
+          import.meta.env.DEV ? t('connectivity.devHint') : t('connectivity.preparing')}</span>
       </div>
       <div className="pwa-actions">
         {canInstall && <button className="pwa-action" disabled={installing} onClick={() => void install()}>
-          {installing ? 'Installing…' : 'Install app'}
+          {installing ? t('connectivity.installing') : t('connectivity.install')}
         </button>}
         {updateReady && <button className="pwa-action" disabled={updateBlocked} onClick={applyUpdate}>
-          {updateBlocked ? 'Update available later' : 'Update app'}
+          {updateBlocked ? t('connectivity.updateLater') : t('connectivity.updateApp')}
         </button>}
       </div>
       {installHint && canInstall && <p className="pwa-help">
-        On Android, open your browser menu and choose Install app.
-        On iPhone, open Safari, tap Share, then Add to Home Screen.
+        {t('connectivity.installHint')}
       </p>}
       {error && <p role="alert" className="pwa-help">{error}</p>}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../app/Icon'
 import type { Lesson } from '../../lib/schema'
 import { advance, initial } from './state'
@@ -6,6 +7,7 @@ import { getFlags, setFlag } from '../../lib/db'
 import { FuturePreview } from '../future/FuturePreview'
 
 export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
+  const { t } = useTranslation()
   const [round, setRound] = useState(initial)
   const [flags, setFlags] = useState<string[]>([])
   const [flagError, setFlagError] = useState('')
@@ -13,10 +15,10 @@ export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
   useEffect(() => {
     let active = true
     getFlags(lesson.id).then(value => { if (active) setFlags(value) }).catch(() => {
-      if (active) setFlagError('Saved reports could not be loaded.')
+      if (active) setFlagError(t('quiz.loadReportsError'))
     })
     return () => { active = false }
-  }, [lesson.id])
+  }, [lesson.id, t])
   const { index, picked, score } = round
   const question = lesson.questions[index]
   const count = lesson.questions.length
@@ -28,19 +30,19 @@ export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
 
   if (!question) return <section className="panel result">
     <img src="/study.svg" width="230" alt="" />
-    <h1 tabIndex={-1} ref={heading}>Quiz complete</h1>
+    <h1 tabIndex={-1} ref={heading}>{t('quiz.completeTitle')}</h1>
     <p lang={lesson.lang}>{lesson.title}</p>
     <strong>{score} / {count}</strong>
-    <p>{score === count ? 'Every answer correct!' : 'Review the lesson or give it another try.'}</p>
-    <button className="primary" onClick={() => setRound(initial)}>Try again</button>
-    <button className="link" onClick={home}>All lessons</button>
+    <p>{score === count ? t('quiz.perfect') : t('quiz.reviewPrompt')}</p>
+    <button className="primary" onClick={() => setRound(initial)}>{t('quiz.tryAgain')}</button>
+    <button className="link" onClick={home}>{t('app.allLessons')}</button>
     {import.meta.env.VITE_GRADBUDDY_ENABLED === 'true' && <FuturePreview lesson={lesson} />}
   </section>
 
   const correct = picked === question.correctIndex
   const locked = picked !== undefined
   return <section className="panel quiz">
-    <div className="meta"><span lang={lesson.lang}>{lesson.title}</span> · Question {index + 1} of {count}</div>
+    <div className="meta"><span lang={lesson.lang}>{lesson.title}</span> · {t('quiz.questionProgress', { current: index + 1, total: count })}</div>
     <div className="progress" aria-hidden="true">{lesson.questions.map((q, i) =>
       <span className={i <= index ? 'active' : ''} key={q.id} />)}</div>
     <h1 tabIndex={-1} ref={heading} lang={lesson.lang}>{question.prompt}</h1>
@@ -54,11 +56,11 @@ export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
       </button>
     })}
     <div role="status">{locked && <div className="feedback">
-      <strong>{correct ? 'Correct!' : <>Correct answer · <span lang={lesson.lang}>{question.options[question.correctIndex]}</span></>}</strong>
+      <strong>{correct ? t('quiz.correct') : <>{t('quiz.correctAnswer')} · <span lang={lesson.lang}>{question.options[question.correctIndex]}</span></>}</strong>
       <p lang={lesson.lang}>{question.explanation}</p>
     </div>}</div>
     {locked && <button className="primary" onClick={() => setRound(prev => advance(lesson, prev, 'next'))}>
-      {index + 1 === count ? 'See score' : 'Next question'} <Icon name="arrow" />
+      {index + 1 === count ? t('quiz.seeScore') : t('quiz.nextQuestion')} <Icon name="arrow" />
     </button>}
     <button className="link report-question" disabled={flagBusy} aria-pressed={flags.includes(question.id)} onClick={async () => {
       const flagged = !flags.includes(question.id)
@@ -67,9 +69,9 @@ export function Quiz({ lesson, home }: { lesson: Lesson, home: () => void }) {
       try {
         await setFlag(lesson.id, question.id, flagged)
         setFlags(prev => flagged ? [...prev, question.id] : prev.filter(id => id !== question.id))
-      } catch { setFlagError('Could not save your report on this device.') }
+      } catch { setFlagError(t('quiz.saveReportError')) }
       finally { setFlagBusy(false) }
-    }}>{flags.includes(question.id) ? 'Question reported · Undo' : 'Report this question'}</button>
+    }}>{flags.includes(question.id) ? t('quiz.questionReported') : t('quiz.reportQuestion')}</button>
     {flagError && <p role="alert">{flagError}</p>}
   </section>
 }
