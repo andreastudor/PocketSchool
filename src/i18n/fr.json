@@ -177,6 +177,10 @@
     "scanTimeout": "Délai dépassé. Réessayez ou importez le fichier.",
     "scanStopped": "Scan arrêté. Réessayez ou importez le fichier.",
     "invalidQr": "Code QR invalide, mixte ou non pris en charge. Essayez un code PocketSchool ou le fichier.",
+    "createError": "Impossible de créer le QR. Utilisez le fichier .psl.",
+    "renderError": "Impossible d’afficher le QR animé. Utilisez le fichier .psl.",
+    "staticDetail": "{{bytes}} octets · {{chars}} caractères",
+    "animatedDetail": "{{bytes}} octets · {{frames}} images animées",
     "saveError": "Impossible d’enregistrer cette leçon. Réessayez."
   },
   "wiki": {
@@ -236,6 +240,17 @@
     "noColleges": "Aucune université ne correspond à cette recherche.",
     "college": "Université",
     "selectCollege": "Sélectionner une université",
+    "schoolReportsPay": "L’établissement déclare un revenu pour ce domaine.",
+    "schoolNoReport": "Données spécifiques indisponibles ; cela ne confirme pas l’absence du programme.",
+    "reportedFieldsHeading": "Domaines avec revenu déclaré",
+    "reportedFieldAria": "Domaine déclaré par l’établissement",
+    "chooseReportedField": "Choisir un domaine déclaré",
+    "payUnavailable": "Estimation de revenu indisponible.",
+    "payLine": "Revenu estimé en première année · {{source}}",
+    "yearLine": "Année des données {{dataYear}} · Projection {{projectedYear}}",
+    "equivalentProgram": "Programme équivalent : {{name}}",
+    "unknown": "inconnue",
+    "sourceUnspecified": "Source non précisée",
     "credit": "Propulsé par GradBuddy · Catalogue public"
   }
 }

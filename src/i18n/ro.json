@@ -177,6 +177,10 @@
     "scanTimeout": "Scanarea a expirat. Încearcă din nou sau importă fișierul.",
     "scanStopped": "Scanarea cu camera s-a oprit. Încearcă din nou sau importă fișierul.",
     "invalidQr": "Acest cod QR este invalid, mixt sau nesuportat. Încearcă un cod PocketSchool sau fișierul.",
+    "createError": "Codul QR nu a putut fi creat. Folosește fișierul .psl.",
+    "renderError": "Codul QR animat nu a putut fi afișat. Folosește fișierul .psl.",
+    "staticDetail": "{{bytes}} octeți · {{chars}} caractere",
+    "animatedDetail": "{{bytes}} octeți · {{frames}} cadre animate",
     "saveError": "Lecția nu a putut fi salvată. Încearcă din nou."
   },
   "wiki": {
@@ -236,6 +240,17 @@
     "noColleges": "Nicio universitate nu corespunde căutării.",
     "college": "Universitate",
     "selectCollege": "Selectează o universitate",
+    "schoolReportsPay": "Instituția raportează venituri pentru acest domeniu.",
+    "schoolNoReport": "Nu există raportări specifice instituției; aceasta nu confirmă disponibilitatea programului.",
+    "reportedFieldsHeading": "Domenii cu venituri raportate",
+    "reportedFieldAria": "Domeniu raportat la instituție",
+    "chooseReportedField": "Alege domeniul raportat",
+    "payUnavailable": "Estimarea venitului nu este disponibilă.",
+    "payLine": "Venit estimat în primul an · {{source}}",
+    "yearLine": "An date {{dataYear}} · Proiecție {{projectedYear}}",
+    "equivalentProgram": "Program echivalent: {{name}}",
+    "unknown": "necunoscut",
+    "sourceUnspecified": "Sursă nespecificată",
     "credit": "Date oferite de GradBuddy · Catalog public"
   }
 }

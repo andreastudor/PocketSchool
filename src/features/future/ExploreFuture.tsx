@@ -26,13 +26,14 @@ const states='AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA 
 const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 const sourceNames={school_major:'School and major',school_major_modeled:'Modeled school and major',school_equivalent_major:'Equivalent major at school',national_major:'National major',school_all_majors:'All majors at school',default:'Default estimate'}
 function Earnings({major}:{major:Major}) {
-  if(major.pay?.amount===undefined)return <p>Pay estimate unavailable.</p>
+  const { t } = useTranslation()
+  if(major.pay?.amount===undefined)return <p>{t('future.payUnavailable')}</p>
   const basis=major.pay.basis
   return <div className="future-pay">
     <span className="future-money">{usd.format(major.pay.amount)} USD</span>
-    <p>Estimated first-year pay · {basis?.source?sourceNames[basis.source]:'Source unspecified'}</p>
-    <p>Data year {basis?.data_year??'unknown'} · Projection {basis?.projected_to_year??'unknown'}</p>
-    {basis?.equivalent_major_name&&<p>Equivalent program: {basis.equivalent_major_name}</p>}
+    <p>{t('future.payLine', { source: basis?.source ? sourceNames[basis.source] : t('future.sourceUnspecified') })}</p>
+    <p>{t('future.yearLine', { dataYear: basis?.data_year ?? t('future.unknown'), projectedYear: basis?.projected_to_year ?? t('future.unknown') })}</p>
+    {basis?.equivalent_major_name&&<p>{t('future.equivalentProgram', { name: basis.equivalent_major_name })}</p>}
   </div>
 }
 export default function ExploreFuture({fields,close}:{fields:StudyField[],close:()=>void}) {
@@ -101,10 +102,10 @@ export default function ExploreFuture({fields,close}:{fields:StudyField[],close:
     </>}
     {programResult.success&&<article className="future-program"><h3>{programResult.data.college.name}</h3>
       <p>{degree} · {chosen?.name??t('future.chooseField')}</p>
-      {chosen&&<><p>{chosen.at_school===true?'School reports pay for this field.':'School-specific reporting unavailable; this does not establish program availability.'}</p><Earnings major={chosen}/></>}
-      <h4>Fields with reported school pay</h4>
-      <select aria-label="Reported school field" value={chosen?.at_school?selected:''} onChange={e=>setSelected(e.target.value)}>
-        <option value="">Choose reported field</option>
+      {chosen&&<><p>{chosen.at_school===true?t('future.schoolReportsPay'):t('future.schoolNoReport')}</p><Earnings major={chosen}/></>}
+      <h4>{t('future.reportedFieldsHeading')}</h4>
+      <select aria-label={t('future.reportedFieldAria')} value={chosen?.at_school?selected:''} onChange={e=>setSelected(e.target.value)}>
+        <option value="">{t('future.chooseReportedField')}</option>
         {programResult.data.majors.filter(m=>m.at_school).map(m=><option key={m.cip_code} value={m.cip_code}>{m.name}</option>)}
       </select>
     </article>}

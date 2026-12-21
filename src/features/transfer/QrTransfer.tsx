@@ -14,7 +14,7 @@ export function SendQr({lesson,close}: Props & {lesson:Lesson}) {
   const { t } = useTranslation()
   const canvas = useRef<HTMLCanvasElement>(null)
   const frame = useRef<HTMLDivElement>(null)
-  const [detail,setDetail] = useState('')
+  const [detail,setDetail] = useState<{ kind:'static', bytes:number, chars:number } | { kind:'animated', bytes:number, frames:number }>()
   const [error,setError] = useState('')
   const [frames,setFrames]=useState<Uint8Array[]>([])
   const [playing,setPlaying]=useState(false)
@@ -28,21 +28,21 @@ export function SendQr({lesson,close}: Props & {lesson:Lesson}) {
       if (payload.length > STATIC_LIMIT) {
         const {makeFrames}=await import('./raptor')
         const packets=await makeFrames(bytes)
-        if(active){setFrames(packets);setDetail(`${bytes.length} bytes · ${packets.length} animated frames`)}
+        if(active){setFrames(packets);setDetail({ kind:'animated', bytes:bytes.length, frames:packets.length })}
         return
       }
       await QRCode.toCanvas(canvas.current!,payload,{errorCorrectionLevel:'M',margin:4,width:720,color:{dark:'#000000',light:'#ffffff'}})
-      if(active) setDetail(`${bytes.length} bytes · ${payload.length} characters`)
-    }).catch(err => {if(active) setError(err instanceof Error ? err.message : 'Could not create QR. Use the file instead.')})
+      if(active) setDetail({ kind:'static', bytes:bytes.length, chars:payload.length })
+    }).catch(err => {if(active) setError(err instanceof Error ? err.message : t('qr.createError'))})
     return () => {active=false}
-  },[lesson])
+  },[lesson, t])
   useEffect(()=>{
     if(!frames.length)return
     // Render raw binary QR packets, not a string/base64 layer.
     void QRCode.toCanvas(canvas.current!,[{data:frames[index],mode:'byte'}],{errorCorrectionLevel:'M',version:10,margin:4,width:720}).catch(()=>{
-      setPlaying(false);setError('Could not render animated QR. Use the .psl file instead.')
+      setPlaying(false);setError(t('qr.renderError'))
     })
-  },[frames,index])
+  },[frames,index,t])
   useEffect(()=>{
     if(!playing||!frames.length)return
     const timer=window.setInterval(()=>setIndex(i=>(i+1)%frames.length),1000/fps)
@@ -54,7 +54,7 @@ export function SendQr({lesson,close}: Props & {lesson:Lesson}) {
     <h2>{t('qr.shareTitle')}</h2><p>{lesson.title}</p>
     <p>{t('qr.shareIntro')}</p>
     <div ref={frame} className="qr-frame" hidden={!detail}><canvas ref={canvas} aria-label={t('qr.canvasLabel')} /></div>
-    {detail && <><p className="meta">{detail}</p><button className="link" onClick={()=>void frame.current?.requestFullscreen?.().catch(()=>undefined)}>{t('qr.fullscreen')}</button></>}
+    {detail && <><p className="meta">{detail.kind === 'static' ? t('qr.staticDetail', { bytes: detail.bytes, chars: detail.chars }) : t('qr.animatedDetail', { bytes: detail.bytes, frames: detail.frames })}</p><button className="link" onClick={()=>void frame.current?.requestFullscreen?.().catch(()=>undefined)}>{t('qr.fullscreen')}</button></>}
     {frames.length>0&&<>
       <p>{t('qr.flashWarning')}</p>
       <p aria-live="off">{t('qr.frameStatus', { current: index + 1, total: frames.length })}</p>

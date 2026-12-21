@@ -177,6 +177,10 @@
     "scanTimeout": "Scanning timed out. Try again or import the file.",
     "scanStopped": "Camera scanning stopped. Try again or import the file.",
     "invalidQr": "This QR code is invalid, mixed or unsupported. Try a PocketSchool code or file.",
+    "createError": "Could not create QR. Use the .psl file instead.",
+    "renderError": "Could not render animated QR. Use the .psl file instead.",
+    "staticDetail": "{{bytes}} bytes · {{chars}} characters",
+    "animatedDetail": "{{bytes}} bytes · {{frames}} animated frames",
     "saveError": "Could not save this lesson. Try again."
   },
   "wiki": {
@@ -236,6 +240,17 @@
     "noColleges": "No colleges match this search and degree.",
     "college": "College",
     "selectCollege": "Select a college",
+    "schoolReportsPay": "School reports pay for this field.",
+    "schoolNoReport": "School-specific reporting unavailable; this does not establish program availability.",
+    "reportedFieldsHeading": "Fields with reported school pay",
+    "reportedFieldAria": "Reported school field",
+    "chooseReportedField": "Choose reported field",
+    "payUnavailable": "Pay estimate unavailable.",
+    "payLine": "Estimated first-year pay · {{source}}",
+    "yearLine": "Data year {{dataYear}} · Projection {{projectedYear}}",
+    "equivalentProgram": "Equivalent program: {{name}}",
+    "unknown": "unknown",
+    "sourceUnspecified": "Source unspecified",
     "credit": "Powered by GradBuddy · Public catalog data"
   }
 }
