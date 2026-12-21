@@ -2,6 +2,17 @@ import { expect, it } from 'vitest'
 import { samples } from '../../src/features/generate/samples.js'
 import { lessonSchema } from '../../src/lib/schema.js'
 import { lessonId } from '../../src/server/identity.js'
+import { demoSamples } from '../../src/features/generate/demoSamples'
+
+it('provides three distinct original English demo lessons', () => {
+  expect(demoSamples).toHaveLength(3)
+  expect(new Set(demoSamples.map(s => s.lesson.id)).size).toBe(3)
+  for (const {lesson,sourceText} of demoSamples) {
+    expect(lesson.lang).toBe('en')
+    expect(lessonSchema.parse(lesson)).toEqual(lesson)
+    expect(lesson.id).toBe(lessonId(sourceText, 'en'))
+  }
+})
 
 it('covers each demo page in its original language and order', () => {
   expect(samples.map(({ key, lesson }) => [key, lesson.lang])).toEqual([

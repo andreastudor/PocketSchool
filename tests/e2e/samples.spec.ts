@@ -1,5 +1,40 @@
 import { expect, test } from '@playwright/test'
 import { samples } from '../../src/features/generate/samples'
+import { demoSamples } from '../../src/features/generate/demoSamples'
+
+test('judge can open and finish all three prepared English lessons offline', async ({ context, page, baseURL }, info) => {
+  const unexpected: string[] = []
+  context.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) unexpected.push(request.url())
+  })
+  await page.goto('/')
+  await expect(page.getByText('Ready offline')).toBeVisible()
+  await context.setOffline(true)
+  await page.reload()
+  for (const [width,height] of [[360,800],[1280,800]]) {
+    await page.setViewportSize({width,height})
+    await page.screenshot({path:info.outputPath(`demo-${width}.png`),fullPage:true})
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await page.getByRole('button',{name:'Try a sample lesson'}).click()
+  await expect(page.locator('#sample-lessons')).toBeFocused()
+  for (const {lesson} of demoSamples) {
+    await page.getByText(lesson.title,{exact:true}).click()
+    await expect(page.getByText(/Prepared sample/)).toBeVisible()
+    await page.getByText('Start quiz').click()
+    for (const question of lesson.questions) {
+      await page.locator('.option').nth(question.correctIndex).click()
+      await page.locator('main .primary').click()
+    }
+    await expect(page.locator('.result strong')).toHaveText('5 / 5')
+    await page.locator('.brand').click()
+  }
+  await page.getByRole('button',{name:'My library'}).click()
+  await expect(page.locator('.saved-lesson')).toHaveCount(3)
+  await context.setOffline(false)
+  expect(unexpected).toEqual([])
+  expect(baseURL).toBeTruthy()
+})
 
 test('public demo is usable without uploads, secrets or an enabled API', async ({page,request}) => {
   const calls: string[] = []

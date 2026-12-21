@@ -1,4 +1,4 @@
-# PocketDrop implementation plan
+# PocketSchool implementation plan
 
 **One connected learner prepares a lesson. A classmate receives the whole quiz offline.** Both phones must have opened the app online once. A successful demonstration ends with phone B answering a question in airplane mode, without visiting a link.
 
@@ -116,6 +116,8 @@ S ≈ 1–2 hours, M ≈ 3–5 hours, L ≈ 6–8 hours for one contributor. Pat
 **M2 verification (21 December 2026).** Automated desktop Chromium checks pass (`npm run lint`, `npm run typecheck`, `npm test` 84/84, `npm run build` with 19 precached entries / 1025.41 KiB and 79.08 kB gzip initial JS, `npm run test:e2e` 8/8 including `storage.spec.ts` and `offline.spec.ts` cold reopen with `context.setOffline(true)`). Fixed `tests/unit/image.test.ts` to mock `lib/db` and cover alias reuse plus storage-error warning; adjusted `.pwa-status` layout in `src/app/pwa.css` after visual checks at 360×800 and 1280×800 (no horizontal overflow). **Remaining / UNVERIFIED:** physical Android Chrome and iOS Safari installation, standalone storage separation, real airplane mode relaunch, and live-triggered service-worker update prompt transition. M1 stays partial for physical captures and minor key-quality issues noted in `README.md`.
 
 ### M3 — File first, then optical transfer
+
+**Approved follow-up (21 December 2026).** Baseline rerun: lint, typecheck, 84/84 unit tests, production build and 8/8 E2E on installed desktop Chrome. Step 1 adds a clear demo entry, three original prepared English lessons (water cycle, photosynthesis, volcanoes), retains the Romanian and French samples, and renames the display brand to PocketSchool by approval. All five lessons are bundled and the three English ones completed offline without API traffic. Step 1 verification: 85/85 unit, 9/9 E2E, lint/typecheck/build pass, visual checks 360×800 and 1280×800.
 
 | ID | Task and files | Acceptance | Size | Needs |
 |---|---|---|---|---|
@@ -246,7 +248,7 @@ The user approved all seven defaults and M1 implementation. Later approved optio
 |---|---|---|
 | 1 | Who will use the public build? | Students and judges, including possible minors. Public samples only, with live generation disabled server-side. |
 | 2 | Which host can run real photo tests? | Use eligible private Gemini only if confirmed. Otherwise approve local Ollama/Qwen on existing hardware. If neither works, report M1 blocked for real inference. |
-| 3 | How should prior work and naming be handled? | Continue the partial project, document its history, keep PocketDrop configurable and retain .psl. |
+| 3 | How should prior work and naming be handled? | Continue the partial project, document its history, keep PocketSchool configurable and retain .psl. Display rename approved; database, manifest ID and cache identifiers remain stable. |
 | 4 | Which extra packages are approved? | Approve pinned `@raptorqr/core`, `@types/qrcode` and `i18next` only at their listed milestones. Recheck licenses before installing. |
 | 5 | Which transfer contract wins over spec §10? | Adopt the checksummed envelope, static QR and RaptorQR path in §B. Treat file-only as incomplete QR delivery. |
 | 6 | What should slip first? | Follow §D. Keep Wikipedia in M4, use English UI initially and en/ro/fr lesson selection from M1. |

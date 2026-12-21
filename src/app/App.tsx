@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { brand } from '../config/brand'
 import { samples } from '../features/generate/samples'
+import { allSamples, demoSamples } from '../features/generate/demoSamples'
 import { Capture } from '../features/generate/Capture'
 import { Reader } from '../features/quiz/Lesson'
 import { Quiz } from '../features/quiz/Quiz'
@@ -36,12 +37,16 @@ function Home({ open, generated, online }: { open: (lesson: Lesson) => void, gen
       <div>
         <h1>Ready to learn?</h1>
         <p>Explore a topic, review the key terms, and test yourself with five quick questions.</p>
+        <p className="demo-note">Live AI generation is unavailable in this demo. You can study prepared lessons without an account or API key.</p>
+        <button className="primary sample-cta" onClick={() => document.getElementById('sample-lessons')?.focus()}>Try a sample lesson</button>
       </div>
       <img src="/study.svg" alt="" width="460" height="240" />
     </section>}
-    <h2 className="section-title">Sample lessons</h2>
+    {live && <button className="link" onClick={() => document.getElementById('sample-lessons')?.focus()}>Try a sample lesson</button>}
+    <h2 className="section-title" id="sample-lessons" tabIndex={-1}>Sample lessons</h2>
+    <p className="sample-intro">Prepared samples in English, written for this app. Each opens and works offline.</p>
     <div className="lessons">
-      {samples.map(({ key, lesson }) => <button key={key} className="tile" onClick={() => open(lesson)}>
+      {demoSamples.map(({ key, lesson }) => <button key={lesson.id} className="tile" onClick={() => open(lesson)}>
         <img src={`/samples/${key}.svg`} alt="" width="400" height="210" />
         <span className="tile-copy">
           <span className="language" lang={lesson.lang}><Icon name="globe" />{languages[lesson.lang]}</span>
@@ -51,6 +56,14 @@ function Home({ open, generated, online }: { open: (lesson: Lesson) => void, gen
         </span>
       </button>)}
     </div>
+    <h2 className="section-title extra-samples">More languages</h2>
+    <div className="lessons">{samples.filter(({lesson}) => lesson.lang !== 'en').map(({key,lesson}) =>
+      <button key={lesson.id} className="tile" onClick={() => open(lesson)}>
+        <img src={`/samples/${key}.svg`} alt="" width="400" height="210" />
+        <span className="tile-copy"><span className="language" lang={lesson.lang}>{languages[lesson.lang]}</span>
+          <strong lang={lesson.lang}>{lesson.title}</strong><span className="meta">5 questions</span>
+          <span className="arrow"><Icon name="arrow" /></span></span>
+      </button>)}</div>
   </>
 }
 
@@ -61,7 +74,7 @@ export function App() {
   const [warning, setWarning] = useState('')
   const navigation = useRef(0)
   const connectivity = useConnectivity(quiz)
-  const sample = lesson && samples.find(item => JSON.stringify(item.lesson) === JSON.stringify(lesson))
+  const sample = lesson && allSamples.find(item => JSON.stringify(item.lesson) === JSON.stringify(lesson))
   function navigate(next?: Lesson, start = false) {
     navigation.current++
     setLesson(next)

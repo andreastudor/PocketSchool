@@ -1,1 +1,1 @@
-export const brand = 'PocketDrop'
+export const brand = 'PocketSchool'

@@ -1,10 +1,10 @@
-# PocketDrop
+# PocketSchool
 
-PocketDrop prepares a lesson with a summary, glossary and five questions from a textbook page. The current milestone demonstrates the reader and quiz and runs private local AI generation on the development computer. Offline persistence and device-to-device transfer are planned for later milestones.
+PocketSchool prepares a lesson with a summary, glossary and five questions from a textbook page. The current build supports the reader, quiz and offline local library, plus private local AI generation on the development computer.
 
 ## Run M1
 
-- `npm run dev` opens the sample experience. Three original, clearly labeled lessons in Romanian, English and French are available.
+- `npm run dev` opens the sample experience. Try three prepared English lessons, alongside the existing Romanian and French lessons, without Ollama, an account or a key.
 - `npm run dev:local` opens private photo generation at `http://127.0.0.1:5174`. Start Ollama first with the approved `qwen3-vl:4b-instruct` model installed. The app binds to loopback and sends the prepared JPEG only to the same computer. It does not store photos or source transcriptions.
 - `npm run build` builds the public sample experience. The public serverless route rejects generation requests.
 
