@@ -1,16 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Icon } from '../../app/Icon'
 import { deleteLesson, listLessons, requestPersistence } from '../../lib/db'
 import { languages, type Lesson } from '../../lib/schema'
 import { ImportLesson, LessonFiles } from '../transfer/FileTransfer'
 
-export function Library({ open, home }: { open: (lesson: Lesson) => void, home: () => void }) {
+const SendQr=lazy(()=>import('../transfer/QrTransfer').then(m=>({default:m.SendQr})))
+const ScanQr=lazy(()=>import('../transfer/QrTransfer').then(m=>({default:m.ScanQr})))
+export function Library({ open, home, onTransferActive }: { open: (lesson: Lesson) => void, home: () => void, onTransferActive?: (active:boolean)=>void }) {
   const [lessons, setLessons] = useState<Lesson[]>()
   const [error, setError] = useState('')
   const [storage, setStorage] = useState('')
   const [selected, setSelected] = useState<Lesson>()
   const [busy, setBusy] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+  const qrDialog=useRef<HTMLDialogElement>(null)
+  const [qr,setQr]=useState<Lesson|'scan'>()
+  useEffect(()=>{
+    if(qr){onTransferActive?.(true);qrDialog.current?.showModal()}
+    return ()=>onTransferActive?.(false)
+  },[qr,onTransferActive])
+  function closeQr(){qrDialog.current?.close();setQr(undefined)}
   useEffect(() => {
     let active = true
     listLessons().then(items => { if (active) setLessons(items) }).catch(() => {
@@ -42,6 +51,7 @@ export function Library({ open, home }: { open: (lesson: Lesson) => void, home: 
       const existing = current ?? []
       return existing.some(lesson => lesson.id === item.id) ? existing : [item,...existing]
     })} />
+    <button className="link" onClick={()=>setQr('scan')}>Scan QR code</button>
     {lessons?.length === 0 && <div className="panel library-empty">
       <Icon name="book" /><h2>No saved lessons yet</h2>
       <p>Open a sample lesson to save it to your library.</p>
@@ -61,6 +71,7 @@ export function Library({ open, home }: { open: (lesson: Lesson) => void, home: 
         }}>Delete</button>
         </div>
         <LessonFiles lesson={lesson} />
+        <button className="link" onClick={()=>setQr(lesson)}>Show QR code</button>
       </li>)}
     </ul> : null}
     <button className="link" onClick={async () => {
@@ -76,6 +87,11 @@ export function Library({ open, home }: { open: (lesson: Lesson) => void, home: 
       <p><span lang={selected?.lang}>{selected?.title}</span> and its local reports will be removed from this device.</p>
       <button className="primary" disabled={busy} onClick={remove}>Delete lesson</button>
       <button className="link" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
+    </dialog>
+    <dialog ref={qrDialog} aria-label="Lesson QR transfer" onCancel={closeQr}>
+      {qr && <Suspense fallback={<p role="status">Loading QR tools…</p>}>
+        {qr==='scan'?<ScanQr close={closeQr} imported={item=>setLessons(current=>(current??[]).some(l=>l.id===item.id)?current:[item,...(current??[])])} open={item=>{closeQr();open(item)}}/>:<SendQr lesson={qr} close={closeQr}/>}
+      </Suspense>}
     </dialog>
   </section>
 }

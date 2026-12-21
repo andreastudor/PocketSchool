@@ -64,6 +64,7 @@ test('two isolated offline contexts transfer a real file and preserve local repo
     await receiver.getByText('Start quiz').click()
     await expect(receiver.getByRole('button',{name:/Question reported/})).toHaveAttribute('aria-pressed','true')
     await receiver.getByRole('button',{name:'My library'}).click()
+    await expect(receiver.locator('.saved-lesson')).toHaveCount(1)
     const badFiles = [
       {name:'corrupt.psl',bytes:Buffer.from([1,2,3])},
       {name:'oversize.psl',bytes:Buffer.alloc(MAX_COMPRESSED+1)},

@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from 'tailwindcss'
 import { loadEnv, type Connect } from 'vite'
@@ -8,6 +9,27 @@ import { brand } from './src/config/brand.js'
 import type { LLMProvider } from './src/lib/llm/provider.js'
 import { createLessonHandler } from './src/server/lesson.js'
 import { developmentProvider, isPrivateRequest } from './src/server/provider.js'
+import { createFutureHandler } from './src/server/gradbuddy/provider.js'
+
+function futureApi(enabled: boolean): Connect.NextHandleFunction {
+  const handle = createFutureHandler({ enabled })
+  return async (req, res) => {
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    res.once('close', abort)
+    try {
+      const request = new Request('http://localhost/api/future' + (req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''), {
+        method: req.method === 'GET' ? 'GET' : 'POST',
+        signal: controller.signal,
+      })
+      const response = await handle(request, req.socket.remoteAddress ?? 'unknown')
+      if (!res.destroyed) {
+        res.writeHead(response.status, Object.fromEntries(response.headers))
+        res.end(await response.text())
+      }
+    } finally { res.off('close', abort) }
+  }
+}
 
 function lessonApi(provider?: LLMProvider): Connect.NextHandleFunction {
   const disabled = createLessonHandler()
@@ -47,10 +69,15 @@ function lessonApi(provider?: LLMProvider): Connect.NextHandleFunction {
 }
 
 export default defineConfig(({ mode, command, isPreview }) => {
-  const env = loadEnv(mode, process.cwd(), ['VITE_DEMO_MODE', 'LLM_PROVIDER', 'LLM_MODEL'])
+  const env = loadEnv(mode, process.cwd(), ['VITE_DEMO_MODE', 'LLM_PROVIDER', 'LLM_MODEL', 'GRADBUDDY_ENABLED'])
   const provider = command === 'serve' && !isPreview ? developmentProvider(mode, env) : undefined
   const mock = command === 'build' && mode === 'e2e' && env.VITE_DEMO_MODE === 'live'
+  const deployment = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+    headers: { headers: { key: string, value: string }[] }[]
+  }
+  const securityHeaders = Object.fromEntries(deployment.headers[0].headers.map(({key,value}) => [key,value]))
   return {
+    preview: { headers: securityHeaders },
     define: { __LOCAL_GENERATION__: JSON.stringify(!!provider || mock) },
     test: { include: ['tests/unit/**/*.test.ts'] },
     css: {
@@ -79,7 +106,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{html,js,css,svg,png,jpg,jpeg,webp,woff,woff2,webmanifest}'],
+          globPatterns: ['**/*.{html,js,css,svg,png,jpg,jpeg,webp,woff,woff2,webmanifest,wasm}'],
           globIgnores: ['**/api/**'],
           navigateFallbackDenylist: [/^\/api(?:\/|$)/],
           skipWaiting: false,
@@ -102,9 +129,11 @@ export default defineConfig(({ mode, command, isPreview }) => {
         transformIndexHtml: html => html.replace('%BRAND%', brand),
         configureServer(server) {
           server.middlewares.use('/api/lesson', lessonApi(provider))
+          server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
         },
         configurePreviewServer(server) {
           server.middlewares.use('/api/lesson', lessonApi())
+          server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
         },
       },
     ],
