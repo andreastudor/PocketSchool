@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 240" fill="none">
+<defs>
+ <path id="star" d="M0-12Q2-2 10 0Q2 2 0 12Q-2 2-10 0Q-2-2 0-12Z" fill="#ffce47" stroke="#1b3574" stroke-width="2"/>
+</defs>
+<ellipse cx="227" cy="210" rx="158" ry="12" fill="#c6d9fc"/>
+<path d="M23 148C21 86 122 142 91 81C76 54 48 90 91 96S156 19 245 45C274 57 251 85 231 63S280 25 322 38" stroke="#4577d5" stroke-dasharray="6 8" stroke-linecap="round" stroke-width="2.6"/>
+<g stroke="#172f6c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+ <path d="m306 39 105-27-48 65-19-24-9 10-2-17z" fill="#4179ff"/>
+ <path d="m306 39 105-27-78 34zm38 14 67-41-48 65z" fill="white"/>
+ <path d="M335 63l9-10 5 7z" fill="#172f6c"/>
+ <g transform="rotate(-7 230 150)">
+  <path d="M87 107Q152 70 220 107Q273 74 351 94L381 198Q310 176 242 207Q228 222 214 207Q149 182 63 206Z" fill="#315ff4"/>
+  <path d="M95 97Q146 75 220 102Q285 65 344 86L367 187Q300 169 239 199L214 199Q162 176 77 194Z" fill="#b9d1ff"/>
+  <path d="M105 81Q161 65 220 102L226 197Q177 159 84 182Z" fill="#fffdf3"/>
+  <path d="M220 102Q261 55 331 68L354 172Q274 151 226 197Z" fill="#fff"/>
+  <path d="M220 103Q214 124 226 195Q230 126 237 88" fill="#d0e1ff" stroke="none"/>
+  <path d="M117 103Q151 95 192 116M113 119Q151 110 194 131M110 135Q148 126 196 146M107 151Q144 142 170 151M251 106Q276 87 313 92M252 121Q281 102 317 107M254 136Q285 117 320 123M255 151Q273 138 296 137" stroke="#a3bde5" stroke-width="4"/>
+  <path d="M278 158Q285 173 293 206L302 194 316 200 300 154Z" fill="#ffcc47"/>
+  <path d="M221 101 226 197"/>
+ </g>
+ <g transform="translate(137 19) rotate(34)">
+  <path d="M0 10Q0 0 11 0T22 10V109L11 134 0 109Z" fill="#ffc638"/>
+  <path d="M0 109 11 134 22 109 15 105 8 109Z" fill="#fff6d6"/>
+  <path d="M7 125 11 134 15 125Z" fill="#172f6c"/>
+  <path d="M0 19V10Q0 0 11 0T22 10V19Z" fill="#ff9881"/>
+  <path d="M0 18H22V28H0Z" fill="#edf6ff"/>
+  <path d="M14 35V100" stroke="#fff4b1"/>
+ </g>
+</g>
+<use href="#star" x="195" y="61"/><use href="#star" x="414" y="127"/><use href="#star" x="35" y="178"/>
+<path d="m61 32 6 11m-21 6 12 3m329 114 12-6m-9 16 15 2" stroke="#4577d5" stroke-width="4" stroke-linecap="round"/>
+</svg>

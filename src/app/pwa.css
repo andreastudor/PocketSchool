@@ -1,0 +1,33 @@
+.pwa-status {
+  background: #edf3fa;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: #33486b;
+  padding: 2px 12px;
+  max-width: 100%;
+}
+.pwa-status-inner {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.pwa-status-label, .pwa-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pwa-status-label { font-size: 13px; font-weight: 650; padding-block: 6px; }
+.pwa-dot { width: 9px; height: 9px; border-radius: 50%; background: #087f65; flex-shrink: 0; }
+.pwa-dot-offline { background: #a95a00; }
+.pwa-detail { border-left: 1px solid #becde1; padding-left: 8px; font-weight: 500; }
+.pwa-action { color: var(--blue); padding-inline: 6px; font-size: 13px; }
+.pwa-action:enabled:hover { text-decoration: underline; }
+.pwa-action:disabled { color: var(--text); }
+.pwa-help { flex-basis: 100%; padding: 0 0 8px; font-size: 13px; }
+@media (max-width: 560px) {
+  .pwa-status { width: 100%; }
+}

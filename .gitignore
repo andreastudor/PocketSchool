@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+*.local
+coverage/
+test-results/
+playwright-report/
+dist-e2e/
+.playwright-mcp/
+.impeccable/
+debug.log
+*.log

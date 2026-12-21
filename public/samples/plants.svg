@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 210">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9ee5c9"/><stop offset="1" stop-color="#eff9c5"/></linearGradient>
+ <g id="leaf">
+  <path fill="currentColor" d="M0 0Q-15-74 98-71Q85 22 0 0"/>
+  <path fill="#fff775" opacity=".34" d="M0 0Q-15-74 98-71Q34-36 0 0"/>
+  <path d="M0 0Q42-40 98-71M22-20 25-43M40-34 46-56M26-24 54-22M50-41 74-41" stroke="#0a6951" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h400v210H0z"/>
+<circle cx="300" cy="53" r="33" fill="#ffda59" stroke="#fff8b6" stroke-width="5"/>
+<path stroke="#fffbd3" stroke-linecap="round" stroke-width="4" d="M300 5v6m0 84v8m-50-50h8m84 0h8M266 19l5 5m58 58 6 6m-71 1 7-7m58-58 6-6"/>
+<path d="M253 65 100 104m167-18L157 184m128-82-32 75" stroke="#fffbd3" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+<path d="M0 106Q50 84 97 120T225 155Q370 98 400 114V210H0" fill="#7cca8d"/>
+<g color="#269568"><use href="#leaf" transform="translate(380 195) rotate(-35) scale(-1 1)"/><use href="#leaf" transform="translate(32 184) rotate(9)"/></g>
+<g color="#13745e"><use href="#leaf" transform="translate(8 210) rotate(-46) scale(1.2)"/><use href="#leaf" transform="translate(325 203) rotate(-19) scale(1.3)"/></g>
+<path d="M196 201Q187 122 199 78M193 160 153 126m41 14 31-23m-30-13-31-27" stroke="#126646" stroke-width="8" fill="none"/>
+<use href="#leaf" transform="translate(195 99) rotate(1) scale(-1.07 1.07)" color="#1e9951"/>
+<use href="#leaf" transform="translate(198 88) rotate(-23) scale(.74)" color="#43ae48"/>
+<use href="#leaf" transform="translate(202 132) rotate(14) scale(1.12)" color="#299d49"/>
+<use href="#leaf" transform="translate(184 152) rotate(-16) scale(-.87 .87)" color="#51b334"/>
+<path d="M0 172Q88 166 161 201Q202 179 267 198Q352 164 400 155V210H0" fill="#095449"/>
+<path d="M110 210Q177 163 272 210" fill="#79543c"/><path d="M128 210Q179 185 230 210" fill="#503e38"/>
+<g color="#2a9772"><use href="#leaf" transform="translate(0 213) rotate(20) scale(.9)"/><use href="#leaf" transform="translate(310 220) rotate(18)"/></g>
+<path fill="#fff8af" d="M64 55q0 12 10 13-10 2-10 13-1-11-11-13 10-2 11-13m264 56q0 12 10 13-10 2-10 13-1-11-11-13 10-2 11-13"/>
+</svg>
