@@ -2,7 +2,7 @@
 
 PocketSchool prepares a lesson with a summary, glossary and five questions from a textbook page. The current build supports the reader, quiz and offline local library, plus private local AI generation on the development computer.
 
-## Run M1
+## Run locally
 
 - `npm run dev` opens the sample experience. Try three prepared English lessons, alongside the existing Romanian and French lessons, without Ollama, an account or a key.
 - `npm run dev:local` opens private photo generation at `http://127.0.0.1:5174`. Start Ollama first with the approved `qwen3-vl:4b-instruct` model installed. The app binds to loopback and sends the prepared JPEG only to the same computer. It does not store photos or source transcriptions.
@@ -13,6 +13,8 @@ The generated content is an estimate based on the source page. Review the questi
 Open any lesson and choose **Study flashcards** to review glossary definitions and quiz answers. Flip with a tap, Enter or Space, then mark the card known or review it again. Only missed cards repeat in the following round. Review sessions work offline and stay in memory while studying.
 
 The version 1 `.psl` file codec uses native gzip streams and Web Crypto with strict Lesson v1 validation, canonical JSON, SHA-256 and 32 KiB compressed / 64 KiB inflated limits. Local flags are separate from the portable lesson. No new dependency was installed.
+
+To exchange a lesson, open **My library** and download its .psl file. Open the receiving app (previously loaded until Ready offline), go to **My library → Import lesson**, and select the file. Where file sharing is supported, choose Share file then Open share sheet. A duplicate import keeps the saved lesson and local reports. The checksum detects corruption, while actual source accuracy must still be reviewed.
 
 ## Verification
 
@@ -42,3 +44,9 @@ Hardware measured on the development PC: AMD Ryzen 5 7500F, 32 GB RAM, NVIDIA RT
 Two consecutive final-stage browser runs completed 5/5 cases. The last run took 57.1 s including browser/setup and interaction overhead. Timings start at Generate lesson and end when the reader becomes visible, after client image preparation. These are local results from five digital inputs; the 4G p95 target and physical-device tests remain unverified. Review of the final 25 keys found a question about stomata with two plausible answers, and minor repetitive wording, Romanian spelling and French magma/lava precision issues. Structured validation cannot guarantee factual or pedagogical quality. The real AI work was performed locally; public samples remain pre-authored.
 
 See [PLAN.md](PLAN.md) for milestones, decisions, risks and attribution.
+
+### M2 and file-transfer evidence (21 December 2026)
+
+Desktop Chrome baseline reproduced 84/84 unit and 8/8 E2E tests. After the approved judge demo, flashcards and tasks 3a–3b, the final checks passed: lint, typecheck, 92/92 unit, build and 12/12 E2E. The tests use the real browser service worker and `context.setOffline(true)`. Two isolated contexts exchanged a real 977-byte .psl download offline, completed the received quiz, and confirmed sender reports were excluded and receiver reports preserved on re-import. Invalid input was rejected without replacing the saved lesson. Native OS sharing was exercised through a mock only. Desktop layouts at 360×800 and 1280×800 were visually inspected.
+
+M1 remains partial for physical camera captures and answer-key quality. Physical Android/iOS installation, airplane mode relaunch, storage separation, service-worker update transition and native file share remain unverified. M3 is partial (file codec and file transfer only); optical transfer, Explore Your Future and M4 are pending.

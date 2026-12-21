@@ -115,6 +115,18 @@ summary { padding: 12px 0; color: var(--blue); font-size: 16px; font-weight: 650
 .library-empty h2 { margin:16px 0 8px; }
 .library-list { display:grid; gap:12px; margin:24px 0; padding:0; list-style:none; }
 .library-list li { display:flex; align-items:center; gap:6px; background:white; border:1px solid var(--line); border-radius:16px; padding:6px 12px; }
+.library-list li { flex-direction:column; align-items:stretch; gap:0; }
+.library-row { display:flex; align-items:center; gap:6px; }
+.file-import { display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:20px; background:#e4efff; border:1px solid #d5e2ff; border-radius:16px; }
+.file-import strong { font-size:19px; }
+.file-import p { font-size:14px; margin-top:5px; }
+.file-import .primary { width:auto; padding-inline:20px; margin:0; font-size:16px; }
+.file-import > .storage-message,.file-notice { flex-basis:100%; margin:0; }
+.file-notice { color:#006347; font-weight:550; }
+.file-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; border-top:1px solid var(--line); }
+.file-actions .link { font-size:14px; color:var(--blue); }
+.file-actions .link:disabled { color:var(--text); }
+.file-actions .storage-message { flex-basis:100%; margin:0 0 8px; }
 .saved-lesson { display:flex; flex:1; min-width:0; align-items:center; gap:12px; text-align:left; padding:10px 0; }
 .saved-lesson > span:nth-child(2) { flex:1; }
 .saved-lesson strong { display:block; font-size:19px; margin-bottom:5px; }

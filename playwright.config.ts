@@ -10,7 +10,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   projects: [
-    { name: 'samples', testMatch: ['samples.spec.ts', 'offline.spec.ts', 'flashcards.spec.ts'] },
+    { name: 'samples', testMatch: ['samples.spec.ts', 'offline.spec.ts', 'flashcards.spec.ts', 'file.spec.ts'] },
     { name: 'photo', testMatch: ['photo.spec.ts', 'storage.spec.ts'], use: { baseURL: mockURL } },
   ],
   webServer: [

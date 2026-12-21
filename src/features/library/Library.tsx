@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../app/Icon'
 import { deleteLesson, listLessons, requestPersistence } from '../../lib/db'
 import { languages, type Lesson } from '../../lib/schema'
+import { ImportLesson, LessonFiles } from '../transfer/FileTransfer'
 
 export function Library({ open, home }: { open: (lesson: Lesson) => void, home: () => void }) {
   const [lessons, setLessons] = useState<Lesson[]>()
@@ -37,6 +38,10 @@ export function Library({ open, home }: { open: (lesson: Lesson) => void, home: 
     <p>Lessons saved on this device are available without internet.</p>
     {error && <p className="storage-message" role="alert">{error}</p>}
     {lessons === undefined && !error && <p role="status">Opening your library…</p>}
+    <ImportLesson loading={lessons === undefined && !error} imported={item => setLessons(current => {
+      const existing = current ?? []
+      return existing.some(lesson => lesson.id === item.id) ? existing : [item,...existing]
+    })} />
     {lessons?.length === 0 && <div className="panel library-empty">
       <Icon name="book" /><h2>No saved lessons yet</h2>
       <p>Open a sample lesson to save it to your library.</p>
@@ -44,6 +49,7 @@ export function Library({ open, home }: { open: (lesson: Lesson) => void, home: 
     </div>}
     {lessons?.length ? <ul className="library-list">
       {lessons.map(lesson => <li key={lesson.id}>
+        <div className="library-row">
         <button className="saved-lesson" onClick={() => open(lesson)}>
           <span className="saved-icon"><Icon name="book" /></span>
           <span><strong lang={lesson.lang}>{lesson.title}</strong><span className="meta">{languages[lesson.lang]} · 5 questions</span></span>
@@ -53,6 +59,8 @@ export function Library({ open, home }: { open: (lesson: Lesson) => void, home: 
           setSelected(lesson)
           dialog.current?.showModal()
         }}>Delete</button>
+        </div>
+        <LessonFiles lesson={lesson} />
       </li>)}
     </ul> : null}
     <button className="link" onClick={async () => {
