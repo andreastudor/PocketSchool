@@ -12,6 +12,8 @@ The generated content is an estimate based on the source page. Review the questi
 
 Open any lesson and choose **Study flashcards** to review glossary definitions and quiz answers. Flip with a tap, Enter or Space, then mark the card known or review it again. Only missed cards repeat in the following round. Review sessions work offline and stay in memory while studying.
 
+The version 1 `.psl` file codec uses native gzip streams and Web Crypto with strict Lesson v1 validation, canonical JSON, SHA-256 and 32 KiB compressed / 64 KiB inflated limits. Local flags are separate from the portable lesson. No new dependency was installed.
+
 ## Verification
 
 ```sh
