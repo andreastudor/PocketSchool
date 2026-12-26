@@ -22,6 +22,10 @@ const question = z.strictObject({
   correctIndex: z.literal([0, 1, 2, 3]),
   explanation: text.max(900),
 })
+// Internal-only evidence snippet allowed from the model and stripped before saving/returning public Lesson v1/v2 or .psl.
+const generatedQuestion = question.extend({
+  evidence: text.max(300).optional(),
+})
 const content = {
   title: text.max(100),
   summary: text.max(3000).refine(value => {
@@ -73,7 +77,7 @@ export const generationSchema = z.union([
   z.strictObject({
     ...content,
     sourceText: text.max(maxTextSourceLength),
-    questions: questions(question),
+    questions: questions(generatedQuestion),
     flashcards: z.array(z.strictObject({
       front: text.max(300),
       back: text.max(600),

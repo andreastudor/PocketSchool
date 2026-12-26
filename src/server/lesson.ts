@@ -10,9 +10,18 @@ import {
   maxTextSourceLength,
   outputMode,
   type LessonSourceV2,
+  type OutputMode,
 } from '../lib/schema.js'
 import { lessonId } from './identity.js'
 import { createLimiter, isPreparedJpeg, readBody } from './limits.js'
+import {
+  balanceCorrectIndices,
+  checkStudyPackQuality,
+  countWords,
+  detailedRepairHints,
+  MIN_SOURCE_WORDS,
+  stripInternalEvidence,
+} from './quality.js'
 import { fetchWikiArticle, WikiError } from './wiki.js'
 
 const legacyImageInput = z.strictObject({
@@ -65,20 +74,6 @@ function reply(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
 }
 
-const knownFields = new Set([
-  'sourceText', 'title', 'summary', 'glossary', 'term', 'definition', 'questions',
-  'prompt', 'options', 'correctIndex', 'explanation', 'flashcards', 'front', 'back',
-])
-
-function repairHints(issues: readonly z.core.$ZodIssue[]): string[] {
-  const flattened = issues.flatMap(issue => issue.code === 'invalid_union'
-    ? repairHints(issue.errors.at(-1) ?? [])
-    : [issue.path.map(part => typeof part === 'number' ? String(part)
-      : typeof part === 'string' && knownFields.has(part) ? part : 'field')
-      .join('.') + ' (' + issue.code + ')'])
-  return [...new Set(flattened)].slice(0, 8)
-}
-
 export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof fetch = fetch, wikipediaEnabled = true) {
   const limit = createLimiter()
   return async function handle(request: Request, ip: string) {
@@ -103,8 +98,8 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
       let sourceText: string | undefined
       let sourceKind: 'image' | 'pdf' | 'text' | 'wikipedia' = 'image'
       let sourceMeta: LessonSourceV2 = { kind: 'image' }
-      let outputs = 'pack' as const
-      if ('outputs' in input && input.outputs) outputs = input.outputs as 'pack'
+      let outputs: OutputMode = 'pack'
+      if ('outputs' in input && input.outputs) outputs = input.outputs
 
       if ('image' in input) {
         isLegacy = true
@@ -152,6 +147,10 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
       }
 
       if (images?.length && provider.supportsVision === false) throw new ApiError('bad_request')
+      // Reject obviously sparse text sources deterministically before spending an AI call or risking hallucination.
+      if (sourceText && !images?.length && countWords(sourceText) < MIN_SOURCE_WORDS) {
+        throw new ApiError('unreadable_source')
+      }
 
       let repairIssues: string[] | undefined
       for (const repair of [false, true]) {
@@ -171,14 +170,24 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
         signal.throwIfAborted()
         const result = generationSchema.safeParse(raw)
         if (!result.success) {
-          repairIssues = repairHints(result.error.issues)
+          repairIssues = detailedRepairHints(result.error.issues, raw)
           continue
         }
         if ('error' in result.data) throw new ApiError(result.data.error)
         const { sourceText: genText, questions, flashcards, ...content } = result.data
         const authoritativeSource = sourceText ?? genText
+        const quality = checkStudyPackQuality(
+          { ...content, flashcards, questions },
+          authoritativeSource,
+          { isImage: Boolean(images?.length) },
+        )
+        if (quality.hardIssues.length || (!repair && quality.softIssues.length)) {
+          repairIssues = [...quality.hardIssues, ...quality.softIssues].slice(0, 8)
+          continue
+        }
+        const publicQuestions = balanceCorrectIndices(stripInternalEvidence({ questions }).questions)
+          .map((item, index) => ({ ...item, id: 'q' + (index + 1) }))
         const id = lessonId(authoritativeSource, lessonLang)
-        const baseQuestions = questions.map((item, index) => ({ ...item, id: 'q' + (index + 1) }))
 
         if (isLegacy) {
           const validated = lessonSchema.safeParse({
@@ -188,10 +197,10 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
             lang: lessonLang,
             source: { kind: 'image' },
             createdAt: new Date().toISOString(),
-            questions: baseQuestions,
+            questions: publicQuestions,
           })
           if (validated.success) return reply({ lesson: validated.data })
-          repairIssues = repairHints(validated.error.issues)
+          repairIssues = detailedRepairHints(validated.error.issues, raw)
         } else {
           const validated = lessonV2Schema.safeParse({
             ...content,
@@ -200,7 +209,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
             lang: lessonLang,
             source: sourceMeta,
             createdAt: new Date().toISOString(),
-            questions: baseQuestions,
+            questions: publicQuestions,
             ...(flashcards?.length
               ? {
                   flashcards: flashcards.map((card, index) => ({
@@ -213,7 +222,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
               : {}),
           })
           if (validated.success) return reply({ lesson: validated.data })
-          repairIssues = repairHints(validated.error.issues)
+          repairIssues = detailedRepairHints(validated.error.issues)
         }
       }
       throw new ApiError('invalid_model_output')

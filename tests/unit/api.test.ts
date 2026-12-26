@@ -134,7 +134,9 @@ describe('Lesson API', () => {
     const { send, generateLesson } = setup()
     generateLesson.mockResolvedValueOnce({ ...output, summary: 'secret source words' })
     expect((await send()).status).toBe(200)
-    expect(generateLesson.mock.calls[1][0].repairIssues).toEqual(['summary (custom)'])
+    const hints = generateLesson.mock.calls[1][0].repairIssues
+    expect(hints).toEqual(['summary (word_count: 3, need 80-150)'])
+    expect(hints?.join(' ')).not.toMatch(/secret|source|words/i)
   })
 
   it('rejects invalid repairs and never accepts supplied metadata', async () => {

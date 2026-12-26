@@ -42,3 +42,30 @@
 ### Release follow-up
 
 Browser PDF.js now extracts text from the exact selected pages of structurally valid PDFs. The module worker is precached and source files stay in the browser. Up to four selected scanned pages can be rendered locally and processed as images when a vision provider is active. Public pages discover server capabilities without receiving credentials. Wikipedia preview runs independently from AI generation. Changes preserve Lesson v1/v2 and the existing offline transfer.
+
+## Generator quality improvement (prompting + deterministic validation)
+
+- **Baseline commit:** `b8f896c` (live evaluation on local Ollama `qwen3-vl:4b-instruct`, 10 original sources: RO/EN/FR text, digital PDF, textbook page images, cached EN Wikipedia `Solar eclipse`, blurry image `ro-water-blur.jpg`, sparse RO snippet).
+- **Real `outputs` selector behavior:** `CreateStudio.tsx` sends `outputs` (`pack | lesson | summary | flashcards | quiz`) to `/api/lesson`, and `src/server/lesson.ts` forwards it to `provider.generateLesson(...)`, **but neither `ollama.ts` nor `openaiCompat.ts` (`cloudflare.ts`) reads `outputs`**. Both always generate the full study pack in a single request. `src/app/App.tsx` uses `outputs` only to choose which view opens after generation (`flashcards` → `cards`, `quiz` → `quiz`, else `reader`).
+- **Centralized engine changes (zero new deps, `Lesson v1/v2` and `.psl v1/v2` unchanged):**
+  - `src/lib/llm/prompts.ts`: shared pedagogical instructions for both Ollama and OpenAI-compatible/Cloudflare Gemma 4 adapters, with few-shot examples on a strictly disjoint topic (electric conductors & insulators), untrusted-data boundary, plain-prose summary rule (matching `Reader`'s `<p>` rendering), self-contained flashcard questions, and unambiguous quiz distractors.
+  - `src/server/quality.ts`: deterministic checks for markdown formatting in summary, duplicate glossary terms, duplicate/leaked flashcards, exact and symmetric reordered-word duplicate quiz options (`between/între/entre`), optional normalized verbatim `evidence` verification (stripped before public `Lesson v1/v2` / `.psl` output), `MIN_SOURCE_WORDS = 40` gate for text sources, numeric non-leaking word-count repair hints, and `balanceCorrectIndices` (rebalances only when ≥4/5 answers share an index, skipping positional wording like `none of the above`).
+  - `src/lib/llm/ollama.ts` & `openaiCompat.ts`: bumped output caps (`num_predict: 2400`, `max_tokens: 2800/2400`) and local Ollama `lessonTimeoutMs: 40_000` (default server timeout stays `25_000`).
+- **Live Ollama (`qwen3-vl:4b-instruct`) before vs after (`eval-baseline.json` vs `eval-after-v2.json`):**
+
+| Metric | Baseline (`b8f896c`) | After-v2 |
+|---|---|---|
+| Readable HTTP 200 | 6 / 8 (75%) | **8 / 8 (100%)** |
+| First-try valid (1 call, HTTP 200) | 5 / 8 (62.5%) | **6 / 8 (75%)** |
+| HTTP 504 timeouts | 2 / 8 (`text-ro`, `wiki-en`) | **0 / 8 (0%)** |
+| Bare-term flashcard labels (not questions) | 18 / 35 (51.4%) | **0 / 40 (0%)** |
+| Biased quizzes (4–5 identical `correctIndex`) | 3 / 8 (37.5%) | **0 / 9 (0%)** |
+| Sparse text rejected (`sparse-ro`) | HTTP 200 (18,547 ms, hallucinated) | **HTTP 422 (0 ms, 0 AI calls)** |
+| Blurry image (`image-blur-ro`) | HTTP 200 (15,731 ms, partial OCR) | HTTP 200 (17,202 ms, partial OCR — still legible to 4B VLM) |
+| Mean latency (HTTP 200 readable) | 13,076 ms (6 items, excl. 2 timeouts) | 19,616 ms (all 8 items incl. `text-ro` 38.1s & `wiki-en` 32.8s; 14.3s on the 6 shared items) |
+| Mean summary length | 92 words | 98 words |
+| Internal `evidence` leaked to public JSON / `.psl` | N/A | **0 / 9 (0%)** |
+
+- **Cloudflare Workers AI / Gemma 4 status:** **UNVERIFIED live** (no `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_AI_TOKEN` configured locally). Verified with mocked unit tests only.
+- **Remaining 4B model limits (where fine-tuning would help):** Occasional Romanian morphology typos (`albinile`, `ninsoaarea`, `absorbță`), minor phrasing drift on long Wikipedia extracts (`"calculated thus far"` → `"longest recorded"` for 2186 solar eclipse), and occasional close overlap between flashcards and quiz questions on very short single-page images. A separate fine-tuning stage would require ~300–1,000 curated, licensed, human-reviewed `(source, lang, lesson/cards/quiz)` pairs in RO/EN/FR (zero real student data) with negative/unreadable examples, LoRA/QLoRA compute (e.g., 16–24 GB VRAM GPU for a 4B model), and a held-out human factual rubric.
+- **Note on PDF eval runner:** `pdfjs-dist` printed Node's `legacy build` warning in SSR, so the offline eval harness parsed the generated `digitalPdf` text stream directly; browser PDF.js extraction itself is verified by `tests/e2e/mvp-expanded.spec.ts` and `tests/unit/pdf.test.ts`.
