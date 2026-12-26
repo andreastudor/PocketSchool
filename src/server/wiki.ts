@@ -6,15 +6,17 @@ import {
   wikiErrorStatus,
   wikiHosts,
   wikiInputSchema,
+  type WikiArticle,
   type WikiErrorCode,
 } from '../lib/wiki.js'
+import type { Language } from '../lib/schema.js'
 
 const MAX_RESPONSE = 512 * 1024
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/'
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 
-class WikiError extends Error {
+export class WikiError extends Error {
   constructor(readonly code: WikiErrorCode) { super(code) }
 }
 
@@ -69,6 +71,78 @@ interface MediaWikiResponse {
   }
 }
 
+export async function fetchWikiArticle(
+  rawQuery: string,
+  fallbackLang: Language,
+  {
+    fetcher = fetch,
+    signal,
+  }: { fetcher?: typeof fetch, signal: AbortSignal },
+): Promise<WikiArticle> {
+  const normalized = parseWikiInput(rawQuery, fallbackLang)
+  if (!normalized.ok) throw new WikiError(normalized.error)
+
+  const host = wikiHosts[normalized.lang]
+  const apiUrl = new URL(`https://${host}/w/api.php`)
+  apiUrl.search = new URLSearchParams({
+    action: 'query',
+    prop: 'extracts|info|revisions|pageprops',
+    explaintext: '1',
+    exsectionformat: 'plain',
+    inprop: 'url',
+    rvprop: 'ids',
+    ppprop: 'disambiguation',
+    redirects: '1',
+    format: 'json',
+    formatversion: '2',
+    titles: normalized.title,
+  }).toString()
+
+  const response = await fetcher(apiUrl.toString(), {
+    signal,
+    redirect: 'error',
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'PocketSchool-Education/1.0 (Cosmo Hacks 2026)',
+    },
+  })
+  if (response.status === 429) throw new WikiError('rate_limited')
+  if (!response.ok) throw new WikiError('service_unavailable')
+  const data = await boundedJSON(response, signal) as MediaWikiResponse
+  const page = data?.query?.pages?.[0]
+  if (!page || page.missing || !page.title) throw new WikiError('not_found')
+  if (page.pageprops && 'disambiguation' in page.pageprops) throw new WikiError('disambiguation')
+  const rawExtract = typeof page.extract === 'string' ? page.extract : ''
+  const { extract, truncated } = truncateExtract(rawExtract)
+  const wordCount = extract ? extract.split(/\s+/u).length : 0
+  if (wordCount < MIN_WIKI_WORDS) throw new WikiError('too_short')
+
+  const encodedTitle = encodeURIComponent(page.title.replace(/ /g, '_'))
+  const sourceUrl = `https://${host}/wiki/${encodedTitle}`
+  const rawRev = page.revisions?.[0]?.revid
+  const revisionId = typeof rawRev === 'number' && Number.isInteger(rawRev) && rawRev > 0 ? rawRev : null
+  const revisionUrl = revisionId
+    ? `https://${host}/w/index.php?oldid=${revisionId}`
+    : sourceUrl
+  const contributorsUrl = `https://${host}/w/index.php?title=${encodedTitle}&action=history`
+  return wikiArticleSchema.parse({
+    lang: normalized.lang,
+    title: page.title,
+    extract,
+    wordCount,
+    truncated,
+    attribution: {
+      sourceUrl,
+      revisionId,
+      revisionUrl,
+      contributorsUrl,
+      licenseName: 'CC BY-SA 4.0',
+      licenseUrl: LICENSE_URL,
+      adaptationNotice: `Adapted from Wikipedia (${normalized.lang.toUpperCase()}) contributors under CC BY-SA 4.0.`,
+    },
+  })
+}
+
 export function createWikiHandler({
   enabled,
   fetcher = fetch,
@@ -109,68 +183,10 @@ export function createWikiHandler({
     }
     limits.set(ip, prev && prev.until > time ? { ...prev, count: prev.count + 1 } : { count: 1, until: time + 60_000 })
 
-    const host = wikiHosts[normalized.lang]
-    const apiUrl = new URL(`https://${host}/w/api.php`)
-    apiUrl.search = new URLSearchParams({
-      action: 'query',
-      prop: 'extracts|info|revisions|pageprops',
-      explaintext: '1',
-      exsectionformat: 'plain',
-      inprop: 'url',
-      rvprop: 'ids',
-      ppprop: 'disambiguation',
-      redirects: '1',
-      format: 'json',
-      formatversion: '2',
-      titles: normalized.title,
-    }).toString()
-
     const timeout = AbortSignal.timeout(timeoutMs)
     const signal = AbortSignal.any([request.signal, timeout])
     try {
-      const response = await fetcher(apiUrl.toString(), {
-        signal,
-        redirect: 'error',
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'PocketSchool-Education/1.0 (Cosmo Hacks 2026)',
-        },
-      })
-      if (response.status === 429) throw new WikiError('rate_limited')
-      if (!response.ok) throw new WikiError('service_unavailable')
-      const data = await boundedJSON(response, signal) as MediaWikiResponse
-      const page = data?.query?.pages?.[0]
-      if (!page || page.missing || !page.title) throw new WikiError('not_found')
-      if (page.pageprops && 'disambiguation' in page.pageprops) throw new WikiError('disambiguation')
-      const rawExtract = typeof page.extract === 'string' ? page.extract : ''
-      const { extract, truncated } = truncateExtract(rawExtract)
-      const wordCount = extract ? extract.split(/\s+/u).length : 0
-      if (wordCount < MIN_WIKI_WORDS) throw new WikiError('too_short')
-
-      const encodedTitle = encodeURIComponent(page.title.replace(/ /g, '_'))
-      const sourceUrl = `https://${host}/wiki/${encodedTitle}`
-      const rawRev = page.revisions?.[0]?.revid
-      const revisionId = typeof rawRev === 'number' && Number.isInteger(rawRev) && rawRev > 0 ? rawRev : null
-      const revisionUrl = revisionId
-        ? `https://${host}/w/index.php?oldid=${revisionId}`
-        : sourceUrl
-      const contributorsUrl = `https://${host}/w/index.php?title=${encodedTitle}&action=history`
-      const article = wikiArticleSchema.parse({
-        lang: normalized.lang,
-        title: page.title,
-        extract,
-        wordCount,
-        truncated,
-        attribution: {
-          sourceUrl,
-          revisionId,
-          revisionUrl,
-          contributorsUrl,
-          licenseName: 'CC BY-SA 4.0',
-          licenseUrl: LICENSE_URL,
-          adaptationNotice: `Adapted from Wikipedia (${normalized.lang.toUpperCase()}) contributors under CC BY-SA 4.0.`,
-        },
-      })
+      const article = await fetchWikiArticle(parsedInput.data.query, parsedInput.data.lang, { fetcher, signal })
       return reply({ article })
     } catch (error) {
       if (timeout.aborted) return reply({ error: 'upstream_timeout' }, 504)

@@ -1,10 +1,11 @@
 import { createLessonHandler } from '../src/server/lesson.js'
+import { serverProvider } from '../src/server/provider.js'
 
-// Vercel deployments, including previews, can only serve the sample experience.
-const handle = createLessonHandler()
+// Public builds fail closed unless an eligible server-side provider (e.g. GROQ_API_KEY + LLM_PROVIDER=groq) is explicitly configured.
+const handle = createLessonHandler(serverProvider(process.env))
 
 export default {
   fetch(request: Request) {
-    return handle(request, 'disabled')
+    return handle(request, request.headers.get('x-vercel-forwarded-for') ?? 'unknown')
   },
 }

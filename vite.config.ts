@@ -8,33 +8,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { brand } from './src/config/brand.js'
 import type { LLMProvider } from './src/lib/llm/provider.js'
 import { createLessonHandler } from './src/server/lesson.js'
-import { developmentProvider, isPrivateRequest } from './src/server/provider.js'
+import { createChatHandler } from './src/server/chat.js'
+import { developmentProvider, isPrivateGetRequest, isPrivateRequest } from './src/server/provider.js'
 import { createFutureHandler } from './src/server/gradbuddy/provider.js'
 import { createWikiHandler } from './src/server/wiki.js'
-
-function wikiApi(enabled: boolean, requirePrivate = false): Connect.NextHandleFunction {
-  const disabled = createWikiHandler({ enabled: false })
-  const handle = createWikiHandler({ enabled })
-  return async (req, res) => {
-    const ip = req.socket.remoteAddress
-    const tls = 'encrypted' in req.socket && req.socket.encrypted === true
-    const allowed = enabled && (!requirePrivate || isPrivateRequest(ip, req.headers, tls))
-    const controller = new AbortController()
-    const abort = () => controller.abort()
-    res.once('close', abort)
-    try {
-      const request = new Request('http://localhost/api/wiki' + (req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''), {
-        method: req.method === 'GET' ? 'GET' : 'POST',
-        signal: controller.signal,
-      })
-      const response = await (allowed ? handle : disabled)(request, ip ?? 'unknown')
-      if (!res.destroyed) {
-        res.writeHead(response.status, Object.fromEntries(response.headers))
-        res.end(await response.text())
-      }
-    } finally { res.off('close', abort) }
-  }
-}
 
 function futureApi(enabled: boolean): Connect.NextHandleFunction {
   const handle = createFutureHandler({ enabled })
@@ -56,9 +33,33 @@ function futureApi(enabled: boolean): Connect.NextHandleFunction {
   }
 }
 
-function lessonApi(provider?: LLMProvider): Connect.NextHandleFunction {
-  const disabled = createLessonHandler()
-  const handle = createLessonHandler(provider)
+function wikiApi(enabled: boolean, requirePrivate = false): Connect.NextHandleFunction {
+  const disabled = createWikiHandler({ enabled: false })
+  const handle = createWikiHandler({ enabled })
+  return async (req, res) => {
+    const ip = req.socket.remoteAddress
+    const tls = 'encrypted' in req.socket && req.socket.encrypted === true
+    const allowed = enabled && (!requirePrivate || isPrivateGetRequest(ip, req.headers, tls))
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    res.once('close', abort)
+    try {
+      const request = new Request('http://localhost/api/wiki' + (req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''), {
+        method: req.method === 'GET' ? 'GET' : 'POST',
+        signal: controller.signal,
+      })
+      const response = await (allowed ? handle : disabled)(request, ip ?? 'unknown')
+      if (!res.destroyed) {
+        res.writeHead(response.status, Object.fromEntries(response.headers))
+        res.end(await response.text())
+      }
+    } finally { res.off('close', abort) }
+  }
+}
+
+function postProxy(path: string, provider: LLMProvider | undefined, make: (p?: LLMProvider) => (req: Request, ip: string) => Promise<Response>): Connect.NextHandleFunction {
+  const disabled = make()
+  const handle = make(provider)
   return async (req, res) => {
     const ip = req.socket.remoteAddress
     const tls = 'encrypted' in req.socket && req.socket.encrypted === true
@@ -81,7 +82,7 @@ function lessonApi(provider?: LLMProvider): Connect.NextHandleFunction {
       init.duplex = 'half'
     }
     try {
-      const request = new Request('http://localhost/api/lesson', init)
+      const request = new Request('http://localhost' + path, init)
       const response = await (allowed ? handle : disabled)(request, ip ?? 'unknown')
       if (!res.destroyed) {
         res.writeHead(response.status, Object.fromEntries(response.headers))
@@ -94,16 +95,23 @@ function lessonApi(provider?: LLMProvider): Connect.NextHandleFunction {
 }
 
 export default defineConfig(({ mode, command, isPreview }) => {
-  const env = loadEnv(mode, process.cwd(), ['VITE_DEMO_MODE', 'LLM_PROVIDER', 'LLM_MODEL', 'GRADBUDDY_ENABLED', 'WIKIPEDIA_ENABLED'])
+  const env = loadEnv(mode, process.cwd(), [
+    'VITE_DEMO_MODE', 'LLM_PROVIDER', 'LLM_MODEL', 'GROQ_API_KEY', 'GRADBUDDY_ENABLED', 'WIKIPEDIA_ENABLED',
+  ])
   const provider = command === 'serve' && !isPreview ? developmentProvider(mode, env) : undefined
   const mock = command === 'build' && mode === 'e2e' && env.VITE_DEMO_MODE === 'live'
+  const wikiEnabled = env.WIKIPEDIA_ENABLED === 'true' || (command === 'serve' && !isPreview && env.WIKIPEDIA_ENABLED !== 'false')
   const deployment = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
     headers: { headers: { key: string, value: string }[] }[]
   }
-  const securityHeaders = Object.fromEntries(deployment.headers[0].headers.map(({key,value}) => [key,value]))
+  const securityHeaders = Object.fromEntries(deployment.headers[0].headers.map(({ key, value }) => [key, value]))
   return {
     preview: { headers: securityHeaders },
-    define: { __LOCAL_GENERATION__: JSON.stringify(!!provider || mock) },
+    define: {
+      __LOCAL_GENERATION__: JSON.stringify(!!provider || mock),
+      __WIKIPEDIA_ENABLED__: JSON.stringify(wikiEnabled || mode === 'e2e'),
+      __CHAT_ENABLED__: JSON.stringify(!!provider?.supportsChat || mock),
+    },
     test: { include: ['tests/unit/**/*.test.ts'] },
     css: {
       postcss: { plugins: [tailwindcss({ content: ['./index.html', './src/**/*.{ts,tsx}'] })] },
@@ -118,7 +126,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
           id: '/',
           name: brand,
           short_name: brand,
-          description: 'Study lessons and quizzes anywhere.',
+          description: 'Study lessons, quizzes and flashcards anywhere.',
           start_url: '/',
           scope: '/',
           display: 'standalone',
@@ -153,12 +161,14 @@ export default defineConfig(({ mode, command, isPreview }) => {
         name: 'lesson-api-local',
         transformIndexHtml: html => html.replace('%BRAND%', brand),
         configureServer(server) {
-          server.middlewares.use('/api/lesson', lessonApi(provider))
+          server.middlewares.use('/api/lesson', postProxy('/api/lesson', provider, createLessonHandler))
+          server.middlewares.use('/api/chat', postProxy('/api/chat', provider, createChatHandler))
           server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
-          server.middlewares.use('/api/wiki', wikiApi(env.WIKIPEDIA_ENABLED === 'true', true))
+          server.middlewares.use('/api/wiki', wikiApi(wikiEnabled, true))
         },
         configurePreviewServer(server) {
-          server.middlewares.use('/api/lesson', lessonApi())
+          server.middlewares.use('/api/lesson', postProxy('/api/lesson', undefined, createLessonHandler))
+          server.middlewares.use('/api/chat', postProxy('/api/chat', undefined, createChatHandler))
           server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
           server.middlewares.use('/api/wiki', wikiApi(env.WIKIPEDIA_ENABLED === 'true', false))
         },
