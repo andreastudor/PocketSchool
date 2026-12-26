@@ -17,7 +17,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run build && vite preview --host 127.0.0.1 --port ' + samplesPort + ' --strictPort',
+      command: 'npm run build && vite preview --host 127.0.0.1 --port ' + samplesPort + ' --strictPort --bypass-lock',
       url: baseURL, env: { VITE_DEMO_MODE: 'samples', VITE_GRADBUDDY_ENABLED: 'true', GRADBUDDY_ENABLED: 'false', WIKIPEDIA_ENABLED: 'true', GEMINI_API_KEY: 'test-secret-placeholder' },
     },
     {

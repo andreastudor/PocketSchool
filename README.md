@@ -1,5 +1,7 @@
 # PocketSchool
 
+[Open the public PocketSchool demo](https://pocketschool-eight.vercel.app/). It includes prepared lessons, offline study and transfer, digital PDF preview, and live Wikipedia preview. Live public generation and AI Tutor require a configured provider. See [AI_SETUP.md](AI_SETUP.md) for private local inference and cloud setup.
+
 **One connected learner prepares a lesson. A classmate studies the whole quiz and flashcards offline.**
 
 PocketSchool is an offline-first educational web app built for **Cosmo Hacks 2026** (*Tech for Student & Community Life*). It lets students study concise lessons with summaries, glossaries, quizzes, and flashcards offline, and transfer complete lessons between devices via `.psl` files or QR codes without internet.

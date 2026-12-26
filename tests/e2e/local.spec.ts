@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 import { responseSchema } from '../../src/lib/schema'
+import { digitalPdf } from '../fixtures/digitalPdf'
 
 const fixtures = [
   'public/samples/ro-water.jpg',
@@ -47,3 +48,49 @@ for (const path of fixtures) {
     await expect(page.locator('.result strong')).toHaveText('5 / 5')
   })
 }
+
+test('digital PDF generates flashcards and the local tutor handles a follow-up', async ({ page }) => {
+  test.setTimeout(85_000)
+  const paragraph = [
+    'A rain garden is a shallow planted basin that captures runoff from a roof or pavement.',
+    'Water flows into the basin during a storm. A layer of mulch slows surface flow and catches sediment.',
+    'The soil below the mulch absorbs water. Plant roots create channels that help water enter the soil.',
+    'A shallow overflow carries excess water away when the basin fills during a heavy storm.',
+    'Plants at the bottom must tolerate brief flooding. Plants at the edge experience drier soil.',
+    'The basin should drain within a day or two so water does not remain standing.',
+    'Keeping leaves out of the inlet allows water to reach the basin. Weeding helps young plants establish.',
+    'A healthy rain garden reduces the volume of runoff that reaches the street.',
+  ].join(' ')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create', exact: true }).first().click()
+  await page.getByRole('button', { name: 'PDF', exact: true }).click()
+  await page.locator('#create-pdf').setInputFiles({
+    name: 'rain-garden.pdf', mimeType: 'application/pdf', buffer: Buffer.from(digitalPdf([paragraph])),
+  })
+  await expect(page.getByText(/shallow planted basin/)).toBeVisible()
+  await page.getByRole('checkbox').check()
+  const generation = page.waitForResponse(response => response.url().endsWith('/api/lesson') && response.request().method() === 'POST')
+  const start = Date.now()
+  await page.getByRole('button', { name: 'Generate study pack' }).click()
+  const generated = await generation
+  expect(generated.status()).toBe(200)
+  const result = responseSchema.parse(await generated.json())
+  if ('error' in result || result.lesson.schemaVersion !== 2) throw new Error('Expected a Lesson v2')
+  expect(result.lesson.source.kind).toBe('pdf')
+  expect(result.lesson.flashcards?.length ?? 0).toBeGreaterThanOrEqual(3)
+  console.info('Digital PDF generation', Date.now() - start, 'ms')
+  await page.getByRole('button', { name: 'Ask AI Tutor' }).click()
+
+  for (const prompt of ['What is the role of mulch in this garden?', 'How does that help during a storm?']) {
+    await page.locator('#tutor-input').fill(prompt)
+    const chat = page.waitForResponse(response => response.url().endsWith('/api/chat') && response.request().method() === 'POST')
+    const sentAt = Date.now()
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    const reply = await chat
+    expect(reply.status()).toBe(200)
+    expect(await reply.json()).toMatchObject({ reply: expect.any(String) })
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible()
+    console.info('Tutor reply', Date.now() - sentAt, 'ms')
+  }
+  await expect(page.getByRole('log')).toContainText('How does that help during a storm?')
+})

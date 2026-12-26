@@ -12,6 +12,3 @@ dist-e2e/
 .impeccable/
 debug.log
 *.log
-
-.vercel
-.env*

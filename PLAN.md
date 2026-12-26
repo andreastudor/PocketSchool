@@ -272,3 +272,11 @@ The user approved all seven defaults and M1 implementation. Later approved optio
 | 5 | Which transfer contract wins over spec §10? | Adopt the checksummed envelope, static QR and RaptorQR path in §B. Treat file-only as incomplete QR delivery. |
 | 6 | What should slip first? | Follow §D. Keep Wikipedia in M4, use English UI initially and en/ro/fr lesson selection from M1. |
 | 7 | What replaces the retired PWA score? | Approve §E's install, offline, performance and accessibility gates. Require physical phone evidence before advertising animated QR. |
+
+### Public release follow-up
+
+- Public demo [PocketSchool on Vercel](https://pocketschool-eight.vercel.app/) and source [GitHub](https://github.com/andreastudor/PocketSchool). The Vercel production branch is master.
+- Live Wikipedia preview returned Photosynthesis with CC BY-SA 4.0 attribution and revision 1390736525. A production Chrome session verified attribution and reopened flashcards offline at mobile and desktop widths.
+- PDF.js reads selected digital pages in the browser. Scanned pages can render as images when a vision model is available. The PDF worker is part of the offline precache.
+- Public AI remains blocked on account access, provider terms and live verification. Cloudflare text and optional image transcription are wired behind server-side configuration. Prepared lessons and offline study remain available.
+- The release build uses Glob 15 for Workbox globbing. npm audit --omit=dev reported zero vulnerabilities after the scoped override.

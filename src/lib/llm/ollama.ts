@@ -13,7 +13,7 @@ function list(items: unknown, minItems: number, maxItems = minItems) {
 }
 
 // Constrain decoding locally. Zod checks the actual result, including word counts.
-const format = record({
+const imageFields = {
   sourceText: text,
   readable: { type: 'boolean' },
   title: text,
@@ -24,7 +24,10 @@ const format = record({
     prompt: text, options: list(text, 4), correctIndex: { type: 'integer', enum: [0, 1, 2, 3] },
     explanation: text,
   }), 0, 5),
-})
+}
+const { flashcards: imageCards, ...legacyFields } = imageFields
+const legacyFormat = record(legacyFields)
+const imageFormat = record({ ...legacyFields, flashcards: imageCards })
 
 const textFormat = record({
   readable: { type: 'boolean' },
@@ -92,8 +95,12 @@ export function ollamaProvider(): LLMProvider {
   return {
     supportsVision: true,
     supportsChat: true,
-    async generateLesson({ image, images, sourceText, lessonLang, repair, repairIssues, signal }) {
+    async generateLesson({ image, images, sourceText, sourceKind, lessonLang, repair, repairIssues, signal }) {
       const imgs = images?.length ? images : image ? [image] : []
+      const legacy = imgs.length > 0 && sourceKind === undefined
+      const instructions = legacy
+        ? imageInstructions.replace('4-6 concise flashcards (front, back, short explanation), ', '')
+        : imgs.length ? imageInstructions : textInstructions
       const correction = repair
         ? '\nRepair the failed generation from the original source. Check the 80-150 word summary, 3-8 glossary items, all 5 distinct questions, and 4 unique options per question.'
           + (repairIssues?.length ? ' Invalid fields: ' + repairIssues.join(', ') + '.' : '')
@@ -114,10 +121,11 @@ export function ollamaProvider(): LLMProvider {
         signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: ollamaModel, stream: false, format: imgs.length ? format : textFormat,
+          model: ollamaModel, stream: false, keep_alive: '10m',
+          format: legacy ? legacyFormat : imgs.length ? imageFormat : textFormat,
           options: { temperature: 0.2, num_ctx: 8192, num_predict: 2000 },
           messages: [
-            { role: 'system', content: imgs.length ? imageInstructions : textInstructions },
+            { role: 'system', content: instructions },
             userMessage,
           ],
         }),
