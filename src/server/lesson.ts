@@ -15,6 +15,7 @@ import {
 import { lessonId } from './identity.js'
 import { createLimiter, isPreparedJpeg, readBody } from './limits.js'
 import {
+  alignWikipediaFlashcardQuestion,
   balanceCorrectIndices,
   checkStudyPackQuality,
   countWords,
@@ -185,8 +186,11 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
           continue
         }
         if ('error' in result.data) throw new ApiError(result.data.error)
-        const { sourceText: genText, questions, flashcards, ...content } = result.data
+        const { sourceText: genText, questions, flashcards: generatedCards, ...content } = result.data
         const authoritativeSource = sourceText ?? genText
+        const flashcards = sourceKind === 'wikipedia'
+          ? generatedCards?.map(card => alignWikipediaFlashcardQuestion(card, authoritativeSource))
+          : generatedCards
         const quality = checkStudyPackQuality(
           { ...content, flashcards, questions },
           authoritativeSource,

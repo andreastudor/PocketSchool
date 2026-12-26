@@ -23,6 +23,19 @@ export function normalizeText(value: string): string {
     .toLowerCase()
 }
 
+// Rewrite only when the source explicitly names the points and contains the
+// same relative clause. A short answer alone cannot establish the distinction.
+export function alignWikipediaFlashcardQuestion<T extends { front: string, back: string }>(card: T, source: string): T {
+  const question = /^what term describes the period when (.+)\?$/iu.exec(card.front.trim())
+  if (!question) return card
+  const name = normalizeText(card.back).replace(/[.!?]+$/u, '')
+  const clause = normalizeText(question[1])
+  if (!name || !clause) return card
+  const sourceProof = `points (known as ${name}) where ${clause}`
+  if (!normalizeText(source).includes(sourceProof)) return card
+  return { ...card, front: card.front.trim().replace(/^what term describes the period when /iu, 'What term describes the points where ') }
+}
+
 function stripOuterPunctuation(value: string): string {
   return normalizeText(value).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
 }

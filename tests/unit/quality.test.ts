@@ -5,6 +5,7 @@ import { buildLessonInstructions, buildRepairInstruction, buildUserLessonPrompt 
 import type { LLMProvider } from '../../src/lib/llm/provider.js'
 import { createLessonHandler } from '../../src/server/lesson.js'
 import {
+  alignWikipediaFlashcardQuestion,
   answerLeakedInFront,
   balanceCorrectIndices,
   checkStudyPackQuality,
@@ -12,6 +13,24 @@ import {
   evidenceFoundInSource,
   stripInternalEvidence,
 } from '../../src/server/quality.js'
+
+describe('Wikipedia flashcard grounding', () => {
+  const source = "A new moon occurs close to one of the points (known as nodes) where the Moon’s orbit crosses the ecliptic."
+  const mismatched = { front: "What term describes the period when the Moon's orbit crosses the ecliptic?", back: 'Nodes.' }
+
+  it('uses the source’s distinction between points and time periods', () => {
+    expect(alignWikipediaFlashcardQuestion(mismatched, source)).toEqual({
+      ...mismatched,
+      front: "What term describes the points where the Moon's orbit crosses the ecliptic?",
+    })
+  })
+
+  it('does not rewrite a supported period or a claim without the exact source relation', () => {
+    const period = { front: 'What term describes the period when eclipses occur?', back: 'Eclipse season' }
+    expect(alignWikipediaFlashcardQuestion(period, source)).toBe(period)
+    expect(alignWikipediaFlashcardQuestion(mismatched, 'Nodes are used in many subjects.')).toBe(mismatched)
+  })
+})
 
 const sample = samples[1] // Photosynthesis (EN)
 const baseSummary = sample.lesson.summary
