@@ -139,7 +139,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{html,js,css,svg,png,jpg,jpeg,webp,woff,woff2,webmanifest,wasm}'],
+          globPatterns: ['**/*.{html,js,css,svg,png,jpg,jpeg,webp,woff,woff2,webmanifest,wasm,mjs}'],
           globIgnores: ['**/api/**'],
           navigateFallbackDenylist: [/^\/api(?:\/|$)/],
           skipWaiting: false,
@@ -161,7 +161,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         name: 'lesson-api-local',
         transformIndexHtml: html => html.replace('%BRAND%', brand),
         configureServer(server) {
-          server.middlewares.use('/api/lesson', postProxy('/api/lesson', provider, createLessonHandler))
+          server.middlewares.use('/api/lesson', postProxy('/api/lesson', provider, selected => createLessonHandler(selected, fetch, wikiEnabled)))
           server.middlewares.use('/api/chat', postProxy('/api/chat', provider, createChatHandler))
           server.middlewares.use('/api/future', futureApi(env.GRADBUDDY_ENABLED === 'true'))
           server.middlewares.use('/api/wiki', wikiApi(wikiEnabled, true))

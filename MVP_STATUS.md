@@ -38,3 +38,7 @@
 - **F08:** Translated remaining strings across `ExploreFuture`, `QrTransfer`, `CreateStudio`, `Tutor`, `Library`, `Flashcards`, `Quiz`, `ErrorBoundary`.
 - **F09:** Added `sessionStorage` session restore (no photos/secrets/chat history) and `popstate` listener in `App.tsx`.
 - **F10:** `file.spec.ts` waits for hydrated `.saved-lesson` before running invalid import assertions.
+
+### Release follow-up
+
+Browser PDF.js now extracts text from the exact selected pages of structurally valid PDFs. The module worker is precached and source files stay in the browser. Up to four selected scanned pages can be rendered locally and processed as images when a vision provider is active. Public pages discover server capabilities without receiving credentials. Wikipedia preview runs independently from AI generation. Changes preserve Lesson v1/v2 and the existing offline transfer.

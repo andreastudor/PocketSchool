@@ -1,7 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4173'
-const mockURL = 'http://127.0.0.1:4174'
+const samplesPort = process.env.POCKETSCHOOL_E2E_SAMPLES_PORT ?? '4173'
+const baseURL = 'http://127.0.0.1:' + samplesPort
+const photoPort = process.env.POCKETSCHOOL_E2E_PHOTO_PORT ?? '4174'
+const mockURL = 'http://127.0.0.1:' + photoPort
 export default defineConfig({
   testDir: './tests/e2e',
   workers: 1,
@@ -15,12 +17,12 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run build && vite preview --host 127.0.0.1 --port 4173 --strictPort',
+      command: 'npm run build && vite preview --host 127.0.0.1 --port ' + samplesPort + ' --strictPort',
       url: baseURL, env: { VITE_DEMO_MODE: 'samples', VITE_GRADBUDDY_ENABLED: 'true', GRADBUDDY_ENABLED: 'false', WIKIPEDIA_ENABLED: 'true', GEMINI_API_KEY: 'test-secret-placeholder' },
     },
     {
       // The test-only preview owns a different output directory and port.
-      command: 'vite build --mode e2e --outDir dist-e2e --bypass-lock && vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort --bypass-lock',
+      command: 'vite build --mode e2e --outDir dist-e2e --bypass-lock && vite preview --outDir dist-e2e --host 127.0.0.1 --port ' + photoPort + ' --strictPort --bypass-lock',
       url: mockURL, env: { VITE_DEMO_MODE: 'live', VITE_GRADBUDDY_ENABLED: 'false', GRADBUDDY_ENABLED: 'false', GEMINI_API_KEY: 'test-secret-placeholder' },
     },
   ],

@@ -21,8 +21,8 @@ declare const __CHAT_ENABLED__: boolean
 
 const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const live = __LOCAL_GENERATION__ && isLoopback
-const wikiEnabled = typeof __WIKIPEDIA_ENABLED__ !== 'undefined' ? __WIKIPEDIA_ENABLED__ : false
-const chatEnabled = typeof __CHAT_ENABLED__ !== 'undefined' ? __CHAT_ENABLED__ && isLoopback : false
+const builtWikiEnabled = typeof __WIKIPEDIA_ENABLED__ !== 'undefined' ? __WIKIPEDIA_ENABLED__ : false
+const localChatEnabled = typeof __CHAT_ENABLED__ !== 'undefined' ? __CHAT_ENABLED__ && isLoopback : false
 
 const CreateStudio = lazy(() => import('../features/create/CreateStudio'))
 const Tutor = lazy(() => import('../features/tutor/Tutor'))
@@ -84,11 +84,13 @@ function Home({
   generated,
   openCreate,
   online,
+  wikiEnabled,
 }: {
   open: (lesson: Lesson) => void
   generated: (lesson: Lesson, warning?: string) => void
   openCreate: () => void
   online: boolean
+  wikiEnabled: boolean
 }) {
   const { t } = useTranslation()
   const [showWiki, setShowWiki] = useState(false)
@@ -147,6 +149,8 @@ function Home({
 export function App() {
   const { t } = useTranslation()
   const [view, setView] = useState<View>('home')
+  const [capabilities, setCapabilities] = useState({ generation: false, vision: false, chat: false, wikipedia: false })
+  const wikiEnabled = builtWikiEnabled || capabilities.wikipedia
   const [lesson, setLesson] = useState<Lesson>()
   const [study, setStudy] = useState<StudyMode>('reader')
   const [warning, setWarning] = useState('')
@@ -155,6 +159,25 @@ export function App() {
   const navigation = useRef(0)
   const connectivity = useConnectivity((view === 'lesson' && study !== 'reader') || transferActive)
   const sample = lesson && allSamples.find(item => JSON.stringify(item.lesson) === JSON.stringify(lesson))
+
+  useEffect(() => {
+    if (!connectivity.online || isLoopback) return
+    const controller = new AbortController()
+    void fetch('/api/capabilities', {
+      cache: 'no-store', credentials: 'omit', signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return
+      const result = await response.json()
+      if (controller.signal.aborted || !result) return
+      setCapabilities({
+        generation: result.generation === true,
+        vision: result.vision === true,
+        chat: result.chat === true,
+        wikipedia: result.wikipedia === true,
+      })
+    }).catch(() => undefined)
+    return () => controller.abort()
+  }, [connectivity.online])
 
   // Restore session across reload (never stores photos, secrets, or chat history).
   useEffect(() => {
@@ -262,9 +285,10 @@ export function App() {
           <Suspense fallback={<p role="status">{t('create.loading')}</p>}>
             <CreateStudio
               online={connectivity.online}
-              liveAi={live}
+              liveAi={live || capabilities.generation}
+              vision={live || capabilities.vision}
               wikiEnabled={wikiEnabled}
-              openLesson={(item, msg) => go('lesson', item, 'reader', msg ?? '')}
+              openLesson={(item, msg, output) => go('lesson', item, output === 'flashcards' ? 'cards' : output === 'quiz' ? 'quiz' : 'reader', msg ?? '')}
               openSamples={() => go('home')}
               onClose={() => go('home')}
             />
@@ -277,13 +301,13 @@ export function App() {
               activeQuiz={tutorOpts.activeQuiz}
               selectedPrompt={tutorOpts.selectedPrompt}
               online={connectivity.online}
-              chatAvailable={chatEnabled}
+              chatAvailable={localChatEnabled || capabilities.chat}
               onClose={() => lesson ? go('lesson', lesson, study) : go('home')}
             />
           </Suspense>
         )}
         {view === 'home' && (
-          <Home open={openSample} generated={(item, msg) => go('lesson', item, 'reader', msg ?? '')} openCreate={() => go('create')} online={connectivity.online} />
+          <Home wikiEnabled={wikiEnabled} open={openSample} generated={(item, msg) => go('lesson', item, 'reader', msg ?? '')} openCreate={() => go('create')} online={connectivity.online} />
         )}
         {view === 'lesson' && lesson && <>
           <button className="link back" onClick={() => study !== 'reader' ? go('lesson', lesson, 'reader') : go('home')}>

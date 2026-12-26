@@ -48,3 +48,18 @@ Public builds fail closed (`503` on `/api/lesson` and `/api/chat`):
 - Prepared sample lessons, quizzes, flashcards, library, `.psl` v1/v2, and QR transfer work **100% offline**.
 - PDF text extraction and Wikipedia preview (if `WIKIPEDIA_ENABLED=true`) work without an LLM key.
 - AI Tutor honestly shows an unavailable/offline notice alongside the lesson's local glossary.
+
+## Cloud inference on PocketSchool
+
+The Vercel UI reads capabilities from its same-origin API. Public inference is opt-in. The local Ollama command remains independent.
+
+Cloudflare Workers AI is a candidate for text, digital PDF and Wikipedia generation and the tutor. Use a Workers Free account without paid upgrades. Review provider and model terms, allowed audience and data handling before public activation. Set these Production variables in Vercel and redeploy.
+
+- PUBLIC_AI_ENABLED=true
+- LLM_PROVIDER=cloudflare
+- LLM_MODEL=@cf/meta/llama-3.1-8b-instruct
+- CLOUDFLARE_ACCOUNT_ID from the Cloudflare dashboard
+- CLOUDFLARE_AI_TOKEN as a sensitive value scoped to Workers AI
+- WIKIPEDIA_ENABLED=true for Wikipedia preview and generation
+
+Provider credentials stay on Vercel. Verify a real tutor follow-up and generation from a real digital PDF and Wikipedia after activation. For photos and scanned PDF pages, set CLOUDFLARE_VISION_ENABLED=true only after confirming the Workers Free model availability and Moondream terms. The server calls Moondream for transcription, then sends the text to the lesson model. Images also work through private Ollama. The cloud calls are covered by test doubles and still need live verification.

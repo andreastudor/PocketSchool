@@ -70,6 +70,7 @@
     "loading": "Chargement du studio…",
     "title": "Créer du matériel d’étude",
     "intro": "Choisissez une source, la langue de la leçon et les supports voulus, puis étudiez hors ligne.",
+    "visionUnavailable": "Ce service accepte le texte et les PDF numériques. La génération depuis une image exige un modèle visuel.",
     "publicAiNotice": "La génération IA est désactivée dans ce build (aucune clé cloud éligible). Vous pouvez prévisualiser PDF/texte/Wikipédia et étudier hors ligne.",
     "sourceLabel": "Choisir la source",
     "tabs": { "image": "Photos", "pdf": "PDF", "text": "Texte", "wikipedia": "Wikipédia", "sample": "Exemples" },
@@ -88,11 +89,13 @@
     "pdfReextract": "Relire les pages sélectionnées",
     "pdfMeta": "{{pages}} pages · plage {{range}} · {{words}} mots extraits",
     "pdfNote": "Texte extrait localement sans téléverser le PDF. Les PDF scannés/complexes nécessitent pdfjs-dist (approbation requise) ou des photos.",
+    "pdfScanPreview": "Les pages numérisées seront traitées comme des images.",
+    "pdfPagePreview": "Aperçu de la page sélectionnée {{number}}",
     "pdfErrors": {
       "too_large": "Ce PDF dépasse les limites (10 MiB / 50 pages).",
       "invalid": "Ce fichier n’est pas un PDF valide.",
       "encrypted": "Les PDF protégés par mot de passe ne sont pas pris en charge.",
-      "scanned": "Aucun texte lisible (PDF probablement scanné). Importez des photos.",
+      "scanned": "Texte illisible. Sélectionnez quatre pages au maximum et utilisez un service IA compatible avec les images.",
       "unsupported": "Votre navigateur ne peut pas décompresser ce PDF."
     },
     "textLabel": "Texte éducatif",

@@ -12,13 +12,14 @@ type SourceTab = 'image' | 'pdf' | 'text' | 'wikipedia' | 'sample'
 interface Props {
   online: boolean
   liveAi: boolean
+  vision: boolean
   wikiEnabled: boolean
-  openLesson: (lesson: Lesson, warning?: string) => void
+  openLesson: (lesson: Lesson, warning?: string, output?: OutputMode) => void
   openSamples: () => void
   onClose?: () => void
 }
 
-export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, openSamples, onClose }: Props) {
+export default function CreateStudio({ online, liveAi, vision, wikiEnabled, openLesson, openSamples, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const uiLang = (language.safeParse(i18n.language).success ? i18n.language : 'en') as Language
   const [tab, setTab] = useState<SourceTab>('image')
@@ -81,15 +82,19 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
     setError('')
     setPdfFile(file)
     setPdfResult(undefined)
+    operation.current?.abort()
+    const controller = new AbortController()
+    operation.current = controller
     setStatus(t('create.pdfProcessing'))
     try {
-      const result = await extractPdfText(file, file.name, range)
-      setPdfResult(result)
+      const result = await extractPdfText(file, file.name, range, controller.signal, vision)
+      if (!controller.signal.aborted) setPdfResult(result)
     } catch (err) {
+      if (controller.signal.aborted) return
       const code = err instanceof PdfError ? err.code : 'invalid'
       setError(t(`create.pdfErrors.${code}`))
     } finally {
-      setStatus('')
+      if (!controller.signal.aborted) setStatus('')
     }
   }
 
@@ -126,10 +131,10 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
     if (tab === 'image' && photos.length) {
       return { source: 'image', images: photos.map(p => p.slice(p.indexOf(',') + 1)), lessonLang, outputs }
     }
-    if (tab === 'pdf' && pdfResult && pdfResult.text.length >= 100) {
+    if (tab === 'pdf' && pdfResult && (pdfResult.images ? vision : pdfResult.text.length >= 100)) {
       return {
         source: 'pdf',
-        text: pdfResult.text,
+        ...(pdfResult.images ? { images: pdfResult.images.map(image => image.split(',')[1]) } : { text: pdfResult.text }),
         fileName: pdfResult.fileName,
         pageRange: pdfResult.pageRange,
         pageCount: pdfResult.pageCount,
@@ -147,7 +152,7 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
   }
 
   const payload = readyPayload()
-  const canGenerate = Boolean(liveAi && online && consent && payload && !status)
+  const canGenerate = Boolean(liveAi && (tab !== 'image' || vision) && online && consent && payload && !status)
 
   async function generate() {
     if (!canGenerate || !payload) return
@@ -164,7 +169,7 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
       const result = await requestStudyMaterial(payload, controller.signal)
       if (controller.signal.aborted) return
       if ('error' in result) setError(messages[result.error])
-      else openLesson(result.lesson, result.warning)
+      else openLesson(result.lesson, result.warning, outputs)
     } finally {
       window.clearTimeout(timer)
       if (!controller.signal.aborted) setStatus('')
@@ -187,7 +192,7 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
       </div>
       <p>{t('create.intro')}</p>
 
-      {!liveAi && <p className="create-note" role="status">{t('create.publicAiNotice')}</p>}
+      {(!liveAi || (tab === 'image' && !vision)) && <p className="create-note" role="status">{t(liveAi ? 'create.visionUnavailable' : 'create.publicAiNotice')}</p>}
 
       <div className="create-tabs" role="group" aria-label={t('create.sourceLabel')}>
         {tabs.map(item => (
@@ -249,7 +254,7 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
             </button>
           </div>
           <label>{t('create.pdfRange')}
-            <input type="text" value={pdfRange} placeholder="1-3" onChange={e => setPdfRange(e.target.value)} />
+            <input id="create-pdf-range" type="text" value={pdfRange} placeholder="1-3" onChange={e => setPdfRange(e.target.value)} />
           </label>
           {pdfFile && pdfResult && (
             <>
@@ -257,11 +262,16 @@ export default function CreateStudio({ online, liveAi, wikiEnabled, openLesson, 
                 <strong>{pdfResult.fileName}</strong> · {t('create.pdfMeta', { pages: pdfResult.pageCount, range: pdfResult.pageRange, words: pdfResult.wordCount })}
                 {pdfResult.truncated && <> · {t('wiki.truncated')}</>}
               </p>
-              <div className="create-preview-text">{pdfResult.text}</div>
+              {pdfResult.images ? <>
+                <p>{t('create.pdfScanPreview')}</p>
+                <div className="create-grid-2">
+                  {pdfResult.images.map((image, index) => <img key={index} src={image} alt={t('create.pdfPagePreview', { number: index + 1 })} />)}
+                </div>
+              </> : <div className="create-preview-text">{pdfResult.text}</div>}
               <p className="create-note">{t('create.pdfNote')}</p>
             </>
           )}
-          {pdfFile && !pdfResult && !status && (
+          {pdfFile && !status && (
             <button type="button" className="link" onClick={() => void processPdf(pdfFile, pdfRange)}>{t('create.pdfReextract')}</button>
           )}
         </div>

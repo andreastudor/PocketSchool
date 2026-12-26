@@ -6,15 +6,15 @@
 2. Connect the repository to **Vercel Hobby**:
    - Build command: `npm run build`
    - Output directory: `dist`
-   - Serverless API routes: `api/lesson.ts`, `api/chat.ts`, `api/wiki.ts`, `api/future.ts`
+   - Serverless API routes: `api/lesson.ts`, `api/chat.ts`, `api/capabilities.ts`, `api/wiki.ts`, `api/future.ts`
 3. Environment variables (safe defaults — all fail closed):
    - `VITE_DEMO_MODE=samples`
-   - `LLM_PROVIDER=disabled`
+   - `PUBLIC_AI_ENABLED=false` and `LLM_PROVIDER=disabled`
    - `LLM_MODEL=`
    - `WIKIPEDIA_ENABLED=true` *(or `false` to hide live Wikipedia)*
    - `VITE_GRADBUDDY_ENABLED=false`
    - `GRADBUDDY_ENABLED=false`
-   - Optional (only after terms confirmation): `LLM_PROVIDER=groq`, `LLM_MODEL=...`, `GROQ_API_KEY=...`
+   - See AI_SETUP.md for optional server-side configuration.
 4. Verify security headers from `vercel.json` (CSP with `'wasm-unsafe-eval'`, `worker-src 'self'`, `Permissions-Policy: camera=(self)`, `no-referrer`, `nosniff`).
 5. Open the deployed HTTPS URL on both demo phones until **Ready offline** appears.
 

@@ -70,6 +70,7 @@
     "loading": "Loading creation studio…",
     "title": "Create study materials",
     "intro": "Choose a source, pick your lesson language and outputs, and study offline.",
+    "visionUnavailable": "This service supports text and digital PDFs. Image generation needs a vision model.",
     "publicAiNotice": "Live AI generation is off in this build (no eligible cloud key configured). You can still preview PDFs/text/Wikipedia, manage your library, and study/share samples offline.",
     "sourceLabel": "Choose source",
     "tabs": { "image": "Photos", "pdf": "PDF", "text": "Paste text", "wikipedia": "Wikipedia", "sample": "Samples" },
@@ -88,11 +89,13 @@
     "pdfReextract": "Re-read selected pages",
     "pdfMeta": "{{pages}} pages · range {{range}} · {{words}} words extracted",
     "pdfNote": "Text was extracted locally in your browser without uploading the full PDF. Scanned/complex PDFs may need pdfjs-dist (pending approval) or page photos.",
+    "pdfScanPreview": "Scanned pages will be processed as images.",
+    "pdfPagePreview": "Selected page preview {{number}}",
     "pdfErrors": {
       "too_large": "This PDF exceeds limits (10 MiB / 50 pages).",
       "invalid": "This file is not a valid PDF.",
       "encrypted": "Password-protected PDFs are not supported.",
-      "scanned": "No readable text found (likely a scanned PDF). Upload page photos instead.",
+      "scanned": "No readable text. Select up to four pages and use an AI service with image support.",
       "unsupported": "Your browser cannot decode compressed PDF streams."
     },
     "textLabel": "Educational text",

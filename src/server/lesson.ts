@@ -36,13 +36,14 @@ const v2TextInput = z.strictObject({
 
 const v2PdfInput = z.strictObject({
   source: z.literal('pdf'),
-  text: z.string().trim().min(100).max(maxTextSourceLength),
+  text: z.string().trim().min(100).max(maxTextSourceLength).optional(),
+  images: z.array(z.base64().refine(isPreparedJpeg)).min(1).max(maxImagesPerRequest).optional(),
   fileName: z.string().trim().min(1).max(180),
   pageRange: z.string().trim().min(1).max(60).optional(),
   pageCount: z.number().int().min(1).max(500).optional(),
   lessonLang: language,
   outputs: outputMode.optional(),
-})
+}).refine(input => Boolean(input.text) !== Boolean(input.images))
 
 const v2WikiInput = z.strictObject({
   source: z.literal('wikipedia'),
@@ -78,7 +79,7 @@ function repairHints(issues: readonly z.core.$ZodIssue[]): string[] {
   return [...new Set(flattened)].slice(0, 8)
 }
 
-export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof fetch = fetch) {
+export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof fetch = fetch, wikipediaEnabled = true) {
   const limit = createLimiter()
   return async function handle(request: Request, ip: string) {
     if (request.method !== 'POST') {
@@ -120,6 +121,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
         sourceMeta = { kind: 'text' }
       } else if (input.source === 'pdf') {
         sourceText = input.text
+        images = input.images
         sourceKind = 'pdf'
         sourceMeta = {
           kind: 'pdf',
@@ -128,6 +130,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
           ...(input.pageCount ? { pageCount: input.pageCount } : {}),
         }
       } else if (input.source === 'wikipedia') {
+        if (!wikipediaEnabled) throw new ApiError('service_unavailable')
         try {
           const wiki = await fetchWikiArticle(input.query, input.wikiLang, { fetcher: wikiFetcher, signal })
           sourceText = wiki.extract

@@ -1,6 +1,7 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import { ollamaModel, ollamaProvider } from '../lib/llm/ollama.js'
 import { openaiCompatProvider } from '../lib/llm/openaiCompat.js'
+import { cloudflareProvider } from '../lib/llm/cloudflare.js'
 import type { LLMProvider } from '../lib/llm/provider.js'
 
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions'
@@ -16,6 +17,11 @@ export function developmentProvider(mode: string, env: Record<string, string | u
 }
 
 export function serverProvider(env: Record<string, string | undefined>): LLMProvider | undefined {
+  if (env.PUBLIC_AI_ENABLED !== 'true') return
+  const account = env.CLOUDFLARE_ACCOUNT_ID
+  if (env.LLM_PROVIDER === 'cloudflare' && account && /^[0-9a-f]{32}$/i.test(account) && env.CLOUDFLARE_AI_TOKEN && env.LLM_MODEL) {
+    return cloudflareProvider(account, env.CLOUDFLARE_AI_TOKEN, env.LLM_MODEL, env.CLOUDFLARE_VISION_ENABLED === 'true')
+  }
   if (env.LLM_PROVIDER === 'groq' && env.GROQ_API_KEY && env.LLM_MODEL) {
     return openaiCompatProvider(GROQ_CHAT_URL, env.GROQ_API_KEY, env.LLM_MODEL)
   }

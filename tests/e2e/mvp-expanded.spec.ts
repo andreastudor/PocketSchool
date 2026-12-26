@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 
+import { digitalPdf } from '../fixtures/digitalPdf'
+
 function makeDigitalPdf(): Buffer {
-  const text = 'Photosynthesis is the process by which green plants convert sunlight, water, and carbon dioxide into glucose and oxygen inside chloroplasts containing chlorophyll.'
-  const body = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`
-  const content = `%PDF-1.4\n1 0 obj\n<< /Type /Page /Contents 2 0 R >>\nendobj\n2 0 obj\n<< /Length ${body.length} >>\nstream\n${body}\nendstream\n%%EOF`
-  return Buffer.from(content, 'utf8')
+  return Buffer.from(digitalPdf([
+    'Photosynthesis is the process by which green plants convert sunlight, water, and carbon dioxide into glucose and oxygen inside chloroplasts containing chlorophyll.',
+    'Volcanoes form as molten rock rises through cracks in the crust. Lava may cool on the surface, and eruptions can also release ash and gases.',
+  ]))
 }
 
 test('Create studio extracts local PDF text, AI Tutor falls back honestly offline, and Library filters/progress work', async ({ context, page }) => {
@@ -18,6 +20,10 @@ test('Create studio extracts local PDF text, AI Tutor falls back honestly offlin
   await page.locator('#create-pdf').setInputFiles({ name: 'plants.pdf', mimeType: 'application/pdf', buffer: makeDigitalPdf() })
   await expect(page.getByText(/plants\.pdf/)).toBeVisible()
   await expect(page.getByText(/chlorophyll/)).toBeVisible()
+  await page.locator('#create-pdf-range').fill('2')
+  await page.getByRole('button', { name: 'Re-read selected pages' }).click()
+  await expect(page.getByText(/molten rock/)).toBeVisible()
+  await expect(page.getByText(/chlorophyll/)).toHaveCount(0)
 
   // Study a sample, verify Quiz missed review + Flashcards shuffle/progress + AI Tutor fallback.
   await page.getByRole('button', { name: 'Samples', exact: true }).click()

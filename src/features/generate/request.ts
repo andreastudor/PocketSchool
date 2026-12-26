@@ -16,7 +16,8 @@ type Result = { lesson: Lesson, warning?: string } | { error: ErrorCode }
 export type StudyMaterialPayload =
   | { source: 'image', images: string[], lessonLang: Language, outputs?: OutputMode }
   | { source: 'text', text: string, lessonLang: Language, outputs?: OutputMode }
-  | { source: 'pdf', text: string, fileName: string, pageRange?: string, pageCount?: number, lessonLang: Language, outputs?: OutputMode }
+  | ({ source: 'pdf', fileName: string, pageRange?: string, pageCount?: number, lessonLang: Language, outputs?: OutputMode }
+    & ({ text: string } | { images: string[] }))
   | { source: 'wikipedia', query: string, wikiLang: Language, lessonLang: Language, outputs?: OutputMode }
 
 async function photoAlias(image: string, lessonLang: Language): Promise<string> {

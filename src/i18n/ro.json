@@ -70,6 +70,7 @@
     "loading": "Se încarcă zona de creare…",
     "title": "Creează materiale de studiu",
     "intro": "Alege o sursă, limba lecției și tipul de materiale, apoi învață offline.",
+    "visionUnavailable": "Acest serviciu acceptă text și PDF-uri digitale. Generarea din imagini necesită un model cu suport vizual.",
     "publicAiNotice": "Generarea live cu AI este oprită în acest build (nu există cheie cloud eligibilă configurată). Poți previzualiza PDF/text/Wikipedia și folosi/partaja lecțiile offline.",
     "sourceLabel": "Alege sursa",
     "tabs": { "image": "Poze", "pdf": "PDF", "text": "Text lipit", "wikipedia": "Wikipedia", "sample": "Exemple" },
@@ -88,11 +89,13 @@
     "pdfReextract": "Recitește paginile selectate",
     "pdfMeta": "{{pages}} pagini · interval {{range}} · {{words}} cuvinte extrase",
     "pdfNote": "Textul a fost extras local în browser fără a încărca tot PDF-ul. PDF-urile scanate/complexe pot necesita pdfjs-dist (în așteptare aprobare) sau poze.",
+    "pdfScanPreview": "Paginile scanate vor fi procesate ca imagini.",
+    "pdfPagePreview": "Previzualizarea paginii selectate {{number}}",
     "pdfErrors": {
       "too_large": "Acest PDF depășește limitele (10 MiB / 50 pagini).",
       "invalid": "Acest fișier nu este un PDF valid.",
       "encrypted": "PDF-urile protejate cu parolă nu sunt suportate.",
-      "scanned": "Nu s-a găsit text lizibil (probabil PDF scanat). Încarcă poze ale paginilor.",
+      "scanned": "Nu s-a găsit text lizibil. Selectează până la patru pagini și folosește un serviciu AI cu suport pentru imagini.",
       "unsupported": "Browserul nu poate decomprima fluxurile PDF."
     },
     "textLabel": "Text educațional",
