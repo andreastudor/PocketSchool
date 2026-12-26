@@ -134,7 +134,7 @@ export function ScanQr({close, imported,open}: Props & {imported:(lesson:Lesson)
           try{value=(await native?.detect(canvas))?.[0]?.rawValue??'';detected=!!value}catch{native=undefined}
           if(!value){
             pixels=ctx.getImageData(0,0,canvas.width,canvas.height)
-            const scanned=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'})
+            const scanned=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'})
             if(scanned){detected=true;value=scanned.data}
           }
           if(detected){
@@ -156,7 +156,7 @@ export function ScanQr({close, imported,open}: Props & {imported:(lesson:Lesson)
               }
               if(!bytes){if(token.current===generation)timer.current=window.setTimeout(()=>void tick(),125);return}
               const lesson=await decodeLesson(bytes)
-              if(token.current===generation){stop();setActive(false);setCandidate(lesson);return}
+              if(token.current===generation){stop();setActive(false);setError('');setCandidate(lesson);return}
             }catch{if(token.current===generation){receiver.current?.close();receiver.current=undefined;setProgress('');setError(t('qr.invalidQr'))}}
           }
         }

@@ -36,3 +36,22 @@ export async function preparePhoto(file: File, signal: AbortSignal) {
     URL.revokeObjectURL(url)
   }
 }
+
+export async function rotatePhoto90(dataUrl: string): Promise<string> {
+  const image = new Image()
+  image.src = dataUrl
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalHeight
+  canvas.height = image.naturalWidth
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas unavailable')
+  ctx.fillStyle = 'white'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.rotate(Math.PI / 2)
+  ctx.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2)
+  const rotated = canvas.toDataURL('image/jpeg', 0.8)
+  if (!rotated.startsWith('data:image/jpeg;base64,')) throw new Error('JPEG encoding failed')
+  return rotated
+}

@@ -66,7 +66,7 @@ test('public demo is usable without uploads, secrets or an enabled API', async (
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await page.locator('main .primary').click()
     }
-    await expect(page.locator('.result strong')).toHaveText(`${5-i} / 5`)
+    await expect(page.locator('.result > strong')).toHaveText(`${5-i} / 5`)
     await page.getByText('Try again', {exact:true}).click()
     await expect(page.locator('.option:enabled')).toHaveCount(4)
     await page.locator('.brand').click()

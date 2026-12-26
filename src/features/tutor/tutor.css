@@ -1,0 +1,32 @@
+.tutor-panel { display: grid; gap: 12px; margin-top: 20px; }
+.tutor-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tutor-header h2, .tutor-header h1 { margin: 0; font-size: 22px; }
+.tutor-context {
+  background: #edf3fa; border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 14px; font-size: 14px; color: #2b3f60;
+}
+.tutor-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.tutor-chip {
+  min-height: 44px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid #c5d4ea; background: white; color: #1b3668; font-size: 13px; font-weight: 600;
+}
+.tutor-chip:enabled:hover { background: #edf3fa; border-color: var(--blue); }
+.tutor-messages {
+  display: grid; gap: 10px; max-height: 360px; overflow: auto;
+  padding: 10px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 14px;
+}
+.tutor-msg { padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; font-size: 15px; line-height: 1.5; max-width: 92%; }
+.tutor-msg-user { justify-self: end; background: var(--blue); color: white; }
+.tutor-msg-assistant { justify-self: start; background: white; border: 1px solid var(--line); color: #14213d; }
+.tutor-form { display: grid; gap: 8px; }
+.tutor-form textarea {
+  width: 100%; min-height: 76px; padding: 10px 12px; border-radius: 12px;
+  border: 1.5px solid #ccd7e6; font: inherit; color: inherit; resize: vertical;
+}
+.tutor-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tutor-actions .primary { margin: 0; flex: 1; min-width: 160px; }
+.tutor-fallback {
+  background: #fff8e6; border: 1px solid #ebd29b; border-radius: 12px;
+  padding: 12px 14px; font-size: 14px; color: #5b410d; display: grid; gap: 8px;
+}
+.tutor-fallback ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }

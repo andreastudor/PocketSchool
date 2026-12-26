@@ -161,9 +161,23 @@ summary { padding: 12px 0; color: var(--blue); font-size: 16px; font-weight: 650
 .ui-lang-select svg { width: 16px; height: 16px; }
 .ui-lang-select select {
   background: transparent; border: 0; color: #14213d; font: inherit;
-  font-size: 13px; font-weight: 700; min-height: 42px; cursor: pointer;
+  font-size: 13px; font-weight: 700; min-height: 42px; line-height: 1; padding-block: 0; cursor: pointer;
 }
 .wiki-toggle-row { margin-top: 28px; display: flex; justify-content: flex-start; }
+.app-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+.hero-actions .sample-cta { margin-top: 0; }
+.library-filters { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin: 16px 0; }
+.library-filters input, .library-filters select {
+  min-height: 48px; padding: 8px 12px; border: 1.5px solid #ccd7e6; border-radius: 12px; background: white; font: inherit; color: inherit;
+}
+.library-quick { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding-top: 6px; border-top: 1px solid var(--line); }
+.missed-review { text-align: left; background: #f7f9fc; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 16px 0; }
+.missed-review ul { padding-left: 18px; display: grid; gap: 10px; }
+.missed-review p { margin: 4px 0 0; font-size: 14px; }
+@media (max-width: 680px) {
+  .library-filters { grid-template-columns: 1fr; }
+}
 @media (prefers-reduced-motion:no-preference) and (hover:hover) {
   .tile { transition: transform .18s, box-shadow .18s; }
   .tile:hover { transform: translateY(-4px); box-shadow: 0 8px 18px #293e711c; }

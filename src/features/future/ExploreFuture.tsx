@@ -60,6 +60,9 @@ export default function ExploreFuture({fields,close}:{fields:StudyField[],close:
   const programResult=programsSchema.safeParse(programs.data)
   const majors=majorResult.success?majorResult.data:[]
   const available=collegeResult.success?collegeResult.data.filter(item=>item.degrees.includes(degree)&&item.name.toLowerCase().includes(collegeSearch.toLowerCase())):[]
+  useEffect(()=>{
+    if(college&&collegeResult.success&&!available.some(item=>item.unit_id===college))setCollege('')
+  },[college,collegeResult.success,available])
   const related=majors.filter(major=>fields.some(f=>f.code===major.cip_code))
   const selectedMajor=majors.find(major=>major.cip_code===selected)
   const chosen=programResult.success?programResult.data.majors.find(major=>major.cip_code===selected):undefined
@@ -101,7 +104,7 @@ export default function ExploreFuture({fields,close}:{fields:StudyField[],close:
       </select></label>
     </>}
     {programResult.success&&<article className="future-program"><h3>{programResult.data.college.name}</h3>
-      <p>{degree} · {chosen?.name??t('future.chooseField')}</p>
+      <p>{t(`future.${degree}`)} · {chosen?.name??t('future.chooseField')}</p>
       {chosen&&<><p>{chosen.at_school===true?t('future.schoolReportsPay'):t('future.schoolNoReport')}</p><Earnings major={chosen}/></>}
       <h4>{t('future.reportedFieldsHeading')}</h4>
       <select aria-label={t('future.reportedFieldAria')} value={chosen?.at_school?selected:''} onChange={e=>setSelected(e.target.value)}>
