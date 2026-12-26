@@ -57,9 +57,9 @@ Cloudflare Workers AI is a candidate for text, digital PDF and Wikipedia generat
 
 - PUBLIC_AI_ENABLED=true
 - LLM_PROVIDER=cloudflare
-- LLM_MODEL=@cf/meta/llama-3.1-8b-instruct
+- LLM_MODEL=@cf/google/gemma-4-26b-a4b-it
 - CLOUDFLARE_ACCOUNT_ID from the Cloudflare dashboard
 - CLOUDFLARE_AI_TOKEN as a sensitive value scoped to Workers AI
 - WIKIPEDIA_ENABLED=true for Wikipedia preview and generation
 
-Provider credentials stay on Vercel. Verify a real tutor follow-up and generation from a real digital PDF and Wikipedia after activation. For photos and scanned PDF pages, set CLOUDFLARE_VISION_ENABLED=true only after confirming the Workers Free model availability and Moondream terms. The server calls Moondream for transcription, then sends the text to the lesson model. Images also work through private Ollama. The cloud calls are covered by test doubles and still need live verification.
+Provider credentials stay on Vercel. Verify a real tutor follow-up and generation from a real digital PDF and Wikipedia after activation. For photos and scanned PDF pages, set CLOUDFLARE_VISION_ENABLED=true only after confirming the Workers Free model availability and model terms. Gemma 4 accepts the selected images and creates the lesson in a single request. Images also work through private Ollama. The cloud calls are covered by test doubles and still need live verification.

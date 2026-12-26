@@ -104,6 +104,7 @@
     "sampleBody": "Ouvrez l’une des leçons exemples en anglais, roumain ou français sans configuration.",
     "outputLabel": "Supports à créer",
     "outputs": { "pack": "Pack d’étude complet", "lesson": "Leçon complète", "summary": "Résumé seul", "flashcards": "Cartes mémoire", "quiz": "Quiz interactif" },
+    "cloudConsent": "Je consens à transmettre le contenu sélectionné à Cloudflare pour le traitement par IA. Je suis autorisé à l’utiliser et il ne contient aucune donnée personnelle.",
     "consent": "Je confirme avoir le droit de traiter ce contenu sans données personnelles.",
     "generating": "Génération des supports en cours…",
     "generate": "Générer le pack"
@@ -119,6 +120,7 @@
     "close": "Fermer",
     "activeContext": "Leçon active",
     "hintMode": "Mode indice (sans révéler la réponse)",
+    "cloudNotice": "Vos messages et le contexte de la leçon active sont envoyés à Cloudflare pour le traitement par IA. Évitez les données personnelles.",
     "privacyNotice": "Les conversations restent en mémoire et ne sont jamais exportées en .psl ou QR.",
     "offlineTitle": "Tuteur IA hors ligne",
     "offlineBody": "L’IA conversationnelle nécessite Internet ou Ollama local. Votre glossaire reste accessible ci-dessous.",

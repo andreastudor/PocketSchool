@@ -104,6 +104,7 @@
     "sampleBody": "Deschide una dintre lecțiile exemplu pregătite în engleză, română sau franceză fără configurare.",
     "outputLabel": "Materiale generate",
     "outputs": { "pack": "Pachet complet de studiu", "lesson": "Lecție completă", "summary": "Doar rezumat", "flashcards": "Flashcarduri", "quiz": "Quiz interactiv" },
+    "cloudConsent": "Accept trimiterea materialului selectat către Cloudflare pentru procesare AI. Am dreptul să-l folosesc și am eliminat datele personale.",
     "consent": "Confirm că am voie să procesez acest material și am exclus datele personale.",
     "generating": "Se generează materialele din sursa aleasă…",
     "generate": "Generează pachetul"
@@ -119,6 +120,7 @@
     "close": "Închide",
     "activeContext": "Lecția activă",
     "hintMode": "Mod indicii (fără a dezvălui răspunsul)",
+    "cloudNotice": "Mesajele și contextul lecției active sunt trimise către Cloudflare pentru procesare AI. Evită să introduci date personale.",
     "privacyNotice": "Conversațiile rămân doar în memorie și nu se exportă în .psl sau QR.",
     "offlineTitle": "Tutor AI este offline",
     "offlineBody": "Conversația cu AI necesită conexiune sau Ollama local. Glosarul lecției rămâne disponibil mai jos.",

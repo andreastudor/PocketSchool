@@ -12,6 +12,7 @@ type SourceTab = 'image' | 'pdf' | 'text' | 'wikipedia' | 'sample'
 interface Props {
   online: boolean
   liveAi: boolean
+  cloudAi: boolean
   vision: boolean
   wikiEnabled: boolean
   openLesson: (lesson: Lesson, warning?: string, output?: OutputMode) => void
@@ -19,7 +20,7 @@ interface Props {
   onClose?: () => void
 }
 
-export default function CreateStudio({ online, liveAi, vision, wikiEnabled, openLesson, openSamples, onClose }: Props) {
+export default function CreateStudio({ online, liveAi, cloudAi, vision, wikiEnabled, openLesson, openSamples, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const uiLang = (language.safeParse(i18n.language).success ? i18n.language : 'en') as Language
   const [tab, setTab] = useState<SourceTab>('image')
@@ -355,7 +356,7 @@ export default function CreateStudio({ online, liveAi, vision, wikiEnabled, open
 
           <label className="create-consent">
             <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
-            <span>{t('create.consent')}</span>
+            <span>{t(cloudAi ? 'create.cloudConsent' : 'create.consent')}</span>
           </label>
 
           {status && (

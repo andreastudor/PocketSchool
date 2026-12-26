@@ -10,6 +10,7 @@ interface Props {
   selectedPrompt?: string
   online: boolean
   chatAvailable: boolean
+  cloudAi: boolean
   onClose?: () => void
 }
 
@@ -25,7 +26,7 @@ function buildContext(lesson: Lesson | undefined, activeQuiz?: boolean, selected
   }
 }
 
-export default function Tutor({ lesson, activeQuiz, selectedPrompt, online, chatAvailable, onClose }: Props) {
+export default function Tutor({ lesson, activeQuiz, selectedPrompt, online, chatAvailable, cloudAi, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const uiLang = (language.safeParse(i18n.language).success ? i18n.language : 'en') as Language
   const [replyLang, setReplyLang] = useState<Language>(lesson?.lang ?? uiLang)
@@ -138,6 +139,7 @@ export default function Tutor({ lesson, activeQuiz, selectedPrompt, online, chat
       )}
 
       <p className="meta">{t('tutor.privacyNotice')}</p>
+      {canSendLive && cloudAi && <p className="meta">{t('tutor.cloudNotice')}</p>}
 
       {!canSendLive && (
         <div className="tutor-fallback" role="status">

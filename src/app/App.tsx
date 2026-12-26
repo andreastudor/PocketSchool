@@ -286,6 +286,7 @@ export function App() {
             <CreateStudio
               online={connectivity.online}
               liveAi={live || capabilities.generation}
+              cloudAi={!live && capabilities.generation}
               vision={live || capabilities.vision}
               wikiEnabled={wikiEnabled}
               openLesson={(item, msg, output) => go('lesson', item, output === 'flashcards' ? 'cards' : output === 'quiz' ? 'quiz' : 'reader', msg ?? '')}
@@ -302,6 +303,7 @@ export function App() {
               selectedPrompt={tutorOpts.selectedPrompt}
               online={connectivity.online}
               chatAvailable={localChatEnabled || capabilities.chat}
+              cloudAi={!localChatEnabled && capabilities.chat}
               onClose={() => lesson ? go('lesson', lesson, study) : go('home')}
             />
           </Suspense>

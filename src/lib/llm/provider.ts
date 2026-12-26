@@ -23,6 +23,7 @@ export interface ChatInput {
 export interface LLMProvider {
   readonly supportsVision?: boolean
   readonly supportsChat?: boolean
+  readonly lessonTimeoutMs?: number
   generateLesson(input: GenerationInput): Promise<unknown>
   chat?(input: ChatInput): Promise<string>
 }

@@ -104,6 +104,7 @@
     "sampleBody": "Open one of the prepared sample lessons in English, Romanian, or French with zero setup.",
     "outputLabel": "Learning outputs",
     "outputs": { "pack": "Complete study pack", "lesson": "Complete lesson", "summary": "Summary only", "flashcards": "Flashcards", "quiz": "Interactive quiz" },
+    "cloudConsent": "I agree to send the selected material to Cloudflare for AI processing. I have permission to use it and it contains no personal data.",
     "consent": "I confirm I am allowed to process this material and excluded personal data.",
     "generating": "Generating study materials from your source…",
     "generate": "Generate study pack"
@@ -119,6 +120,7 @@
     "close": "Close",
     "activeContext": "Active lesson",
     "hintMode": "Hint mode (won’t reveal answers)",
+    "cloudNotice": "Your messages and the active lesson context are sent to Cloudflare for AI processing. Keep personal information out of the chat.",
     "privacyNotice": "Conversations stay in memory only and are never exported in .psl or QR.",
     "offlineTitle": "AI Tutor is offline",
     "offlineBody": "Conversational AI requires a connection or local Ollama. Your saved glossary definitions are still available below.",

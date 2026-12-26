@@ -88,7 +88,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
       return response
     }
     if (!provider) return reply({ error: 'service_unavailable' }, 503)
-    const timeout = AbortSignal.timeout(25_000)
+    const timeout = AbortSignal.timeout(provider.lessonTimeoutMs ?? 25_000)
     const signal = AbortSignal.any([timeout, request.signal])
     try {
       limit(ip)
