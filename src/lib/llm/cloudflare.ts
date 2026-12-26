@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { maxTextSourceLength } from '../schema.js'
 import { openaiCompatProvider } from './openaiCompat.js'
 import { ApiError, type LLMProvider } from './provider.js'
+import { logUpstreamFailure } from './upstreamStatus.js'
 
 const ocrModel = '@cf/moondream/moondream3.1-9B-A2B'
 const ocrResult = z.object({ result: z.object({ answer: z.string() }) })
@@ -37,7 +38,10 @@ export function cloudflareProvider(account: string, token: string, model: string
           })
           if (response.status === 429) throw new ApiError('rate_limited')
           if ([408, 504].includes(response.status)) throw new ApiError('upstream_timeout')
-          if (!response.ok) throw new ApiError('service_unavailable')
+          if (!response.ok) {
+            await logUpstreamFailure('image transcription', response)
+            throw new ApiError('service_unavailable')
+          }
           const parsed = ocrResult.safeParse(await response.json().catch(() => null))
           if (!parsed.success) throw new ApiError('service_unavailable')
           if (parsed.data.result.answer.trim().length < 20) throw new ApiError('unreadable_source')
