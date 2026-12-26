@@ -1,0 +1,50 @@
+# PocketSchool — AI Setup Guide
+
+## 1. Local AI (verified working on this PC)
+
+- **Runtime:** Ollama `0.40.26` at `http://127.0.0.1:11434`
+- **Model:** `qwen3-vl:4b-instruct` (3.3 GB) — supports **images, text, PDF-derived text, Wikipedia-derived text, flashcards, quizzes, and AI Tutor chat**
+- **Hardware verified:** RTX 5060 Ti 16 GB VRAM, 31.6 GB RAM
+
+Create `.env.local` (ignored by Git):
+
+```env
+VITE_DEMO_MODE=live
+LLM_PROVIDER=ollama
+LLM_MODEL=qwen3-vl:4b-instruct
+WIKIPEDIA_ENABLED=true
+```
+
+Then run:
+
+```sh
+npm run dev:local
+```
+
+Open `http://127.0.0.1:5174`. All requests stay on loopback; never expose Ollama publicly through a tunnel.
+
+## 2. Optional public AI when developer PC is switched off
+
+| Provider | Free tier / CC | EU / Romania / Minors | Vision | Structured JSON | Decision |
+|---|---|---|---|---|---|
+| **Google Gemini** | Free tier available | Terms require 18+ commercial/dev use; EEA/UK/CH requires paid; minors prohibited | Yes | Yes | **NOT eligible** for free public minor-facing deployment |
+| **Groq** | Free tier, no credit card (~30 RPM, ~8K TPM, daily caps) | Non-consumer developer agreement; US hosting (no EU endpoint); no training by contract | Text models (non-vision) | Yes (`json_object`) | Adapter implemented (`src/lib/llm/openaiCompat.ts`), **disabled by default** pending owner eligibility check & `GROQ_API_KEY` |
+| **Cerebras** | $5 trial credit requires verified payment method | US-hosted standard developer terms | No | Yes | **Not configured** (requires payment method) |
+
+To enable Groq for **text / PDF / Wikipedia generation and AI Tutor** on a server (e.g. Vercel) after confirming terms compliance:
+
+```env
+LLM_PROVIDER=groq
+LLM_MODEL=llama-3.3-70b-versatile
+GROQ_API_KEY=<server-side-only-secret>
+WIKIPEDIA_ENABLED=true
+```
+
+Never prefix API keys with `VITE_`. Image understanding requires a vision-capable provider or local Ollama.
+
+## 3. When no AI provider is configured
+
+Public builds fail closed (`503` on `/api/lesson` and `/api/chat`):
+- Prepared sample lessons, quizzes, flashcards, library, `.psl` v1/v2, and QR transfer work **100% offline**.
+- PDF text extraction and Wikipedia preview (if `WIKIPEDIA_ENABLED=true`) work without an LLM key.
+- AI Tutor honestly shows an unavailable/offline notice alongside the lesson's local glossary.

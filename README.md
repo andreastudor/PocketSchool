@@ -7,12 +7,18 @@ PocketSchool is an offline-first educational web app built for **Cosmo Hacks 202
 ## Architecture
 
 - **Frontend:** Vite 8, React 18, strict TypeScript, Tailwind CSS 3, `react-i18next` / `i18next` (EN/RO/FR UI independent of lesson language), `vite-plugin-pwa` (Workbox `generateSW`), IndexedDB via `idb` (`databaseName = 'pocketschool'`).
-- **Lesson & File Contract (stable v1):** `Lesson v1` (`src/lib/schema.ts`, Zod `strictObject`) and `.psl` v1 (`src/features/transfer/codec.ts`: canonical UTF-8 JSON, SHA-256 checksum, native gzip streams capped at 32 KiB compressed / 64 KiB inflated). Local question reports stay strictly local.
+- **Lesson & File Contract (backward-compatible v1 + additive v2):**
+  - `Lesson v1` / `.psl v1` remain strictly preserved for image lessons.
+  - Additive `Lesson v2` / `.psl v2` (`src/lib/schema.ts`, `src/features/transfer/codec.ts`) support `image`, `pdf`, `text`, `sample`, and `wikipedia` (preserving full CC BY-SA 4.0 attribution) plus custom `flashcards`. Both use canonical UTF-8 JSON, SHA-256 checksum, and bounded gzip (32 KiB compressed / 64 KiB inflated). Local reports and AI Tutor chats never export.
+- **Unified Create & Study Workflow:** `CreateStudio` (`Photos` up to 4 with rotate/reorder, local digital `PDF` extraction with scanned/encrypted detection, `Paste text`, `Wikipedia`, `Samples`), `Flashcards` (shuffle, restart, progress bar, card counter, saved progress, tutor link), `Quiz` (missed-answer review, retry missed, hint link), and `Library` (search, source filter, sort, progress badges).
 - **Optical Transfer:** Static QR (`qrcode` + `jsqr` / `BarcodeDetector`, `psl:1:` base64url up to 2,048 chars) and animated binary QR (`@raptorqr/core@0.1.1` + locally bundled, precached WASM modules).
 - **Optional Server Endpoints (fail closed by default):**
-  - `POST /api/lesson` — Private loopback Ollama (`qwen3-vl:4b-instruct`) only during `npm run dev:local`; disabled (`503`) on public builds.
-  - `GET /api/wiki` — Allowlisted plain-text MediaWiki TextExtracts proxy (`en/ro/fr.wikipedia.org` only, bounded to 512 KiB response / 16,000 chars, CC BY-SA 4.0 attribution). Defaults to `503` unless `WIKIPEDIA_ENABLED=true`.
+  - `POST /api/lesson` — Supports legacy image v1 plus v2 (`image`, `pdf`, `text`, `wikipedia`). Uses local loopback Ollama (`qwen3-vl:4b-instruct`) in `npm run dev:local`, or optional server-side Groq (`LLM_PROVIDER=groq`, `GROQ_API_KEY`, text-only) once terms compliance is confirmed.
+  - `POST /api/chat` — Contextual **AI Tutor** with active-quiz hint mode (never leaks quiz answers) and honest offline glossary fallback. Conversations remain in memory only.
+  - `GET /api/wiki` — Allowlisted plain-text MediaWiki TextExtracts proxy (`en/ro/fr.wikipedia.org` only, bounded to 512 KiB response / 16,000 chars, CC BY-SA 4.0 attribution).
   - `GET /api/future` — Optional GradBuddy catalog proxy (`majors`, `colleges`, `programs` on `https://plan.gradbuddy.io`, Zod validation, 2 MiB cap, 8 s timeout, 30 req/min/IP limit, ETag cache up to 24 h). Defaults to `503` unless `GRADBUDDY_ENABLED=true`.
+
+See also: [MVP_STATUS.md](MVP_STATUS.md) · [AI_SETUP.md](AI_SETUP.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [SUBMISSION.md](SUBMISSION.md) · [PLAN.md](PLAN.md)
 
 ## Run locally & environment variables
 
