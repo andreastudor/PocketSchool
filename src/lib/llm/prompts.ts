@@ -84,7 +84,9 @@ export function buildCompactLessonInstructions(isImage: boolean, includeFlashcar
     if (!isImage) parts.push('Check that each answer is the type of thing asked for: a point is a location, a period is a time interval. Keep distinct terms, quantities and conditions separate.')
   }
   parts.push('Write five distinct quiz questions with four mutually exclusive short options each, one supported answer and a one-sentence explanation. Vary correctIndex (0–3). Never include two options with the same meaning.')
+  if (!isImage) parts.push('For a numeric duration ask how long, and use durations for all four options. Ask for a name only when the answer is a name.')
   if (isImage) parts.push('Check the summary and each answer against legible text. Keep different steps and forms of a process separate; do not extend a rule for one form to another.')
+  if (isImage) parts.push('When the source says drops fall as rain and separately lists rain and snow as precipitation, state those as separate facts. Do not say drops fall as snow.')
   if (!isImage) parts.push('You may include one short verbatim evidence excerpt on one question; omit evidence when you cannot copy it exactly.')
   parts.push('Return compact JSON only.')
   return parts.join('\n')

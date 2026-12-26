@@ -36,6 +36,24 @@ export function alignWikipediaFlashcardQuestion<T extends { front: string, back:
   return { ...card, front: card.front.trim().replace(/^what term describes the period when /iu, 'What term describes the points where ') }
 }
 
+export function alignWikipediaDurationQuestion<T extends { prompt: string, options: readonly string[], correctIndex: number }>(question: T): T {
+  const prompt = /^what is the name of the period (?:when|during which) (.+)\?$/iu.exec(question.prompt.trim())
+  const answer = question.options[question.correctIndex]?.trim()
+  if (!prompt || !answer || !/^\d+(?:[.,]\d+)?\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)$/iu.test(answer)) return question
+  return { ...question, prompt: `How long is the period in which ${prompt[1]}?` }
+}
+
+// Fix only the clause that attaches snow to falling liquid drops. A condensed
+// transcription may paraphrase the source, so look for the concepts separately.
+export function separateRainAndSnow(summary: string, source: string): string {
+  const passage = normalizeText(source)
+  if (!/picătur[\p{L}]*/u.test(passage) || !/\b(?:ploaie|ploaia|ploi)\b/u.test(passage)) return summary
+  const snowMentioned = /\b(?:ninsoare|ninsoarea|ninsori)\b/u.test(passage)
+  return summary.replace(/(^|[.!?]\s+)([^.!?]*picătur[\p{L}]*[^.!?]*\bc[ăa]d(?:ea)?\b[^.!?]*?)sub formă de precipitați[\p{L}]*\s*[,]?\s*(?:cum ar fi|precum)\s+(?:ploaia|ploi)\s+(?:sau|și)\s+(?:ninsoarea|ninsori)\./giu,
+    (_, boundary: string, clause: string) => boundary + clause + 'sub formă de ploaie.'
+      + (snowMentioned ? ' Ploaia și ninsoarea sunt exemple de precipitații.' : ''))
+}
+
 function stripOuterPunctuation(value: string): string {
   return normalizeText(value).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
 }

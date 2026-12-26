@@ -6,11 +6,13 @@ import type { LLMProvider } from '../../src/lib/llm/provider.js'
 import { createLessonHandler } from '../../src/server/lesson.js'
 import {
   alignWikipediaFlashcardQuestion,
+  alignWikipediaDurationQuestion,
   answerLeakedInFront,
   balanceCorrectIndices,
   checkStudyPackQuality,
   countWords,
   evidenceFoundInSource,
+  separateRainAndSnow,
   stripInternalEvidence,
 } from '../../src/server/quality.js'
 
@@ -29,6 +31,33 @@ describe('Wikipedia flashcard grounding', () => {
     const period = { front: 'What term describes the period when eclipses occur?', back: 'Eclipse season' }
     expect(alignWikipediaFlashcardQuestion(period, source)).toBe(period)
     expect(alignWikipediaFlashcardQuestion(mismatched, 'Nodes are used in many subjects.')).toBe(mismatched)
+  })
+})
+
+describe('Source and answer wording', () => {
+  it('asks for a duration when the keyed answer is a duration', () => {
+    const question = {
+      prompt: "What is the name of the period when the Moon's nodes make a complete circuit?",
+      options: ['Sidereal month', 'Anomalistic month', 'Draconic month', '18.6 years'],
+      correctIndex: 3,
+    }
+    expect(alignWikipediaDurationQuestion(question)).toEqual({
+      ...question,
+      prompt: "How long is the period in which the Moon's nodes make a complete circuit?",
+    })
+    const asksForName = { ...question, correctIndex: 2 }
+    expect(alignWikipediaDurationQuestion(asksForName)).toBe(asksForName)
+  })
+
+  it('separates the two claims only when both are supported by the source', () => {
+    const source = 'Pe măsură ce picăturile se unesc și cresc, pot cădea sub formă de ploaie. Ploaia și ninsoarea sunt exemple de precipitații.'
+    const summary = 'Norii conțin picături mici. Când aceste picături devin suficient de mari, ele cad la sol sub formă de precipitații, cum ar fi ploaia sau ninsoarea. Apa pătrunde apoi în sol.'
+    const fixed = 'Norii conțin picături mici. Când aceste picături devin suficient de mari, ele cad la sol sub formă de ploaie. Ploaia și ninsoarea sunt exemple de precipitații. Apa pătrunde apoi în sol.'
+    expect(separateRainAndSnow(summary, source)).toBe(fixed)
+    expect(separateRainAndSnow(fixed, source)).toBe(fixed)
+    expect(separateRainAndSnow(summary, 'Ploaia și ninsoarea sunt forme de precipitații.')).toBe(summary)
+    const paraphrase = 'Norii se formează din picături mici. Precipitațiile pot lua forma ploii sau a ninsorii. Picăturile cad sub formă de ploaie sau ninsoare.'
+    expect(separateRainAndSnow(summary, paraphrase)).toBe(fixed)
   })
 })
 
