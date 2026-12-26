@@ -31,7 +31,7 @@ it('rejects future versions, invalid lessons and local-only flags', async () => 
   await expect(decodeLesson(zip(envelope(lesson,2)))).rejects.toMatchObject({code:'invalid'})
   await expect(decodeLesson(zip(envelope({...lesson,questions:[]})))).rejects.toMatchObject({code:'invalid'})
   await expect(decodeLesson(zip(envelope({...lesson,flags:['q1']})))).rejects.toMatchObject({code:'invalid'})
-  await expect(encodeLesson({...lesson,flags:['q1']} as typeof lesson)).rejects.toMatchObject({code:'invalid'})
+  await expect(encodeLesson({...lesson,flags:['q1']} as unknown as typeof lesson)).rejects.toMatchObject({code:'invalid'})
   await expect(decodeLesson(zip(envelope({...lesson,title:lesson.title+' '})))).rejects.toMatchObject({code:'invalid'})
 })
 

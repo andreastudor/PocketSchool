@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import { lessonSchema, type Lesson } from './schema'
+import { anyLessonSchema, type Lesson } from './schema'
 
 // Keep this name stable when the display name changes.
 export const databaseName = 'pocketschool'
@@ -52,7 +52,7 @@ function database() {
 export async function listLessons(): Promise<Lesson[]> {
   const db = await database()
   return (await db.getAll('lessons'))
-    .map(lesson => lessonSchema.parse(lesson))
+    .map(lesson => anyLessonSchema.parse(lesson))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
@@ -62,11 +62,11 @@ export async function findByAlias(alias: string): Promise<Lesson | undefined> {
   const entry = await tx.objectStore('aliases').get(alias)
   const lesson = entry && await tx.objectStore('lessons').get(entry.lessonId)
   await tx.done
-  return lesson ? lessonSchema.parse(lesson) : undefined
+  return lesson ? anyLessonSchema.parse(lesson) : undefined
 }
 
 export async function saveLesson(lesson: Lesson, alias?: string): Promise<Lesson> {
-  const validated = lessonSchema.parse(lesson)
+  const validated = anyLessonSchema.parse(lesson)
   const db = await database()
   const tx = db.transaction(['lessons', 'aliases'], 'readwrite')
   const lessons = tx.objectStore('lessons')
@@ -76,7 +76,7 @@ export async function saveLesson(lesson: Lesson, alias?: string): Promise<Lesson
     if (!saved) await lessons.add(validated)
     if (alias) await tx.objectStore('aliases').put({ hash: alias, lessonId: validated.id })
     await tx.done
-    return saved ? lessonSchema.parse(saved) : validated
+    return saved ? anyLessonSchema.parse(saved) : validated
   } catch (error) {
     // Both records must commit together, including on a failed quota write.
     try { tx.abort() } catch { /* transaction already inactive */ }
