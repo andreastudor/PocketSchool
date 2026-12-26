@@ -31,8 +31,26 @@ describe('public AI provider', () => {
     expect(url).toContain('/ai/v1/chat/completions')
     const body = JSON.parse(request.body)
     expect(body.chat_template_kwargs).toEqual({ enable_thinking: false })
+    expect(body.response_format.type).toBe('json_schema')
+    expect(body.response_format.json_schema.required).toContain('sourceText')
+    expect(body.max_tokens).toBe(2000)
     expect(body.messages[1].content[1]).toEqual({
       type: 'image_url', image_url: { url: 'data:image/jpeg;base64,jpeg' },
     })
+  })
+
+  it('uses the entire article and omits the transcription field for Wikipedia', async () => {
+    const sourceText = 'An article excerpt with its original facts, sections, and qualifications.'
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      choices: [{ message: { content: '{"readable":true,"title":"Source"}' } }],
+    }))
+    vi.stubGlobal('fetch', fetcher)
+    const provider = cloudflareProvider(account, token, model, true)
+    const input = { sourceText, sourceKind: 'wikipedia' as const, lessonLang: 'en' as const, repair: false, signal: new AbortController().signal }
+    await expect(provider.generateLesson(input)).resolves.toMatchObject({ title: 'Source', sourceText })
+    const body = JSON.parse(fetcher.mock.calls[0][1].body)
+    expect(body.response_format.json_schema.required).not.toContain('sourceText')
+    expect(body.messages[1].content).toContain(sourceText)
+    expect(body.max_tokens).toBe(1600)
   })
 })

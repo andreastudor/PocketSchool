@@ -74,7 +74,7 @@ function reply(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
 }
 
-export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof fetch = fetch, wikipediaEnabled = true) {
+export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof fetch = fetch, wikipediaEnabled = true, diagnostics = false) {
   const limit = createLimiter()
   return async function handle(request: Request, ip: string) {
     if (request.method !== 'POST') {
@@ -85,6 +85,14 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
     if (!provider) return reply({ error: 'service_unavailable' }, 503)
     const timeout = AbortSignal.timeout(provider.lessonTimeoutMs ?? 25_000)
     const signal = AbortSignal.any([timeout, request.signal])
+    const timings: string[] = []
+    const measure = (stage: string, start: number) => {
+      if (diagnostics) timings.push(`${stage};dur=${Math.round(performance.now() - start)}`)
+    }
+    const finish = (response: Response) => {
+      if (timings.length) response.headers.set('Server-Timing', timings.join(', '))
+      return response
+    }
     try {
       limit(ip)
       const parsed = inputSchema.safeParse(await readBody(request, signal))
@@ -126,6 +134,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
         }
       } else if (input.source === 'wikipedia') {
         if (!wikipediaEnabled) throw new ApiError('service_unavailable')
+        const start = performance.now()
         try {
           const wiki = await fetchWikiArticle(input.query, input.wikiLang, { fetcher: wikiFetcher, signal })
           sourceText = wiki.extract
@@ -143,7 +152,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
             throw new ApiError('bad_request')
           }
           throw new ApiError('service_unavailable')
-        }
+        } finally { measure('wiki', start) }
       }
 
       if (images?.length && provider.supportsVision === false) throw new ApiError('bad_request')
@@ -155,6 +164,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
       let repairIssues: string[] | undefined
       for (const repair of [false, true]) {
         signal.throwIfAborted()
+        const start = performance.now()
         const raw = await provider.generateLesson(isLegacy
           ? { image: images![0], lessonLang, repair, signal, ...(repair ? { repairIssues } : {}) }
           : {
@@ -166,11 +176,12 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
               repair,
               signal,
               ...(repair ? { repairIssues } : {}),
-            })
+            }).finally(() => measure(repair ? 'repair' : 'first', start))
         signal.throwIfAborted()
         const result = generationSchema.safeParse(raw)
         if (!result.success) {
           repairIssues = detailedRepairHints(result.error.issues, raw)
+          if (diagnostics) console.info('Study pack schema rejected', { repair, sourceKind, issues: repairIssues })
           continue
         }
         if ('error' in result.data) throw new ApiError(result.data.error)
@@ -183,6 +194,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
         )
         if (quality.hardIssues.length || (!repair && quality.softIssues.length)) {
           repairIssues = [...quality.hardIssues, ...quality.softIssues].slice(0, 8)
+          if (diagnostics) console.info('Study pack quality rejected', { repair, sourceKind, issues: repairIssues })
           continue
         }
         const publicQuestions = balanceCorrectIndices(stripInternalEvidence({ questions }).questions)
@@ -199,7 +211,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
             createdAt: new Date().toISOString(),
             questions: publicQuestions,
           })
-          if (validated.success) return reply({ lesson: validated.data })
+          if (validated.success) return finish(reply({ lesson: validated.data }))
           repairIssues = detailedRepairHints(validated.error.issues, raw)
         } else {
           const validated = lessonV2Schema.safeParse({
@@ -221,7 +233,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
                 }
               : {}),
           })
-          if (validated.success) return reply({ lesson: validated.data })
+          if (validated.success) return finish(reply({ lesson: validated.data }))
           repairIssues = detailedRepairHints(validated.error.issues)
         }
       }
@@ -231,7 +243,7 @@ export function createLessonHandler(provider?: LLMProvider, wikiFetcher: typeof 
         : error instanceof ApiError ? error.code : 'service_unavailable'
       const response = reply({ error: code }, errorStatus[code])
       if (code === 'rate_limited') response.headers.set('Retry-After', '60')
-      return response
+      return finish(response)
     }
   }
 }
