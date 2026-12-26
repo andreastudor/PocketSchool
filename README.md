@@ -1,6 +1,6 @@
 # PocketSchool
 
-[Open the public PocketSchool demo](https://pocketschool-eight.vercel.app/). It includes prepared lessons, offline study and transfer, digital PDF preview, and live Wikipedia preview. Live public generation and AI Tutor require a configured provider. See [AI_SETUP.md](AI_SETUP.md) for private local inference and cloud setup.
+[Open the public PocketSchool demo](https://pocketschool-eight.vercel.app/). It includes live study-pack generation and an AI tutor on Cloudflare Workers AI, plus prepared lessons, offline study and transfer. See [AI_SETUP.md](AI_SETUP.md) for private local inference and cloud setup.
 
 **One connected learner prepares a lesson. A classmate studies the whole quiz and flashcards offline.**
 
@@ -15,8 +15,8 @@ PocketSchool is an offline-first educational web app built for **Cosmo Hacks 202
 - **Unified Create & Study Workflow:** `CreateStudio` (`Photos` up to 4 with rotate/reorder, local digital `PDF` extraction with scanned/encrypted detection, `Paste text`, `Wikipedia`, `Samples`), `Flashcards` (shuffle, restart, progress bar, card counter, saved progress, tutor link), `Quiz` (missed-answer review, retry missed, hint link), and `Library` (search, source filter, sort, progress badges).
 - **Optical Transfer:** Static QR (`qrcode` + `jsqr` / `BarcodeDetector`, `psl:1:` base64url up to 2,048 chars) and animated binary QR (`@raptorqr/core@0.1.1` + locally bundled, precached WASM modules).
 - **Optional Server Endpoints (fail closed by default):**
-  - `POST /api/lesson` — Supports legacy image v1 plus v2 (`image`, `pdf`, `text`, `wikipedia`). Uses local loopback Ollama (`qwen3-vl:4b-instruct`) in `npm run dev:local`, or optional server-side Groq (`LLM_PROVIDER=groq`, `GROQ_API_KEY`, text-only) once terms compliance is confirmed.
-  - `POST /api/chat` — Contextual **AI Tutor** with active-quiz hint mode (never leaks quiz answers) and honest offline glossary fallback. Conversations remain in memory only.
+  - `POST /api/lesson` — Supports legacy image v1 plus v2 (`image`, `pdf`, `text`, `wikipedia`). Uses local loopback Ollama (`qwen3-vl:4b-instruct`) in `npm run dev:local`, or server-side Gemma 4 on Cloudflare Workers AI in the public deployment.
+  - `POST /api/chat` — Contextual **AI Tutor** with a hint mode during active quizzes and honest offline glossary fallback. Conversations remain in memory only.
   - `GET /api/wiki` — Allowlisted plain-text MediaWiki TextExtracts proxy (`en/ro/fr.wikipedia.org` only, bounded to 512 KiB response / 16,000 chars, CC BY-SA 4.0 attribution).
   - `GET /api/future` — Optional GradBuddy catalog proxy (`majors`, `colleges`, `programs` on `https://plan.gradbuddy.io`, Zod validation, 2 MiB cap, 8 s timeout, 30 req/min/IP limit, ETag cache up to 24 h). Defaults to `503` unless `GRADBUDDY_ENABLED=true`.
 
@@ -45,7 +45,7 @@ See [`.env.example`](.env.example):
 2. Switch the top-right **Interface language** selector between `EN`, `RO`, and `FR` — the interface switches independently of the lesson language and persists offline.
 3. Open any prepared sample lesson (**The water cycle**, **Photosynthesis**, **How volcanoes work**, **Circuitul apei**, or **Les volcans**), inspect the source passage, finish the 5-question quiz, and try **Study flashcards** (tap / Enter / Space to flip; missed cards repeat next round).
 4. Open **My library** to download a `.psl` file, import it on another offline context/device, or test **Show QR code** / **Scan QR code**.
-5. Expand **Preview a Wikipedia article** to inspect the bounded article preview UI and CC BY-SA 4.0 attribution (requires `WIKIPEDIA_ENABLED=true` and internet; live AI generation from Wikipedia is not simulated).
+5. Online, choose **Create** to generate from a photo, digital PDF, pasted text or Wikipedia. For Wikipedia, try **Photosynthesis** and check the attribution on the saved lesson. Open **AI Tutor** and ask a follow-up question.
 6. When `VITE_GRADBUDDY_ENABLED=true`, complete a quiz to see **Explore Your Future** with local field matches, optional US college catalog lookup (when `GRADBUDDY_ENABLED=true`), and preserved quiz score offline.
 
 ## Verification
@@ -84,14 +84,14 @@ npm run test:local # Opt-in local Ollama photo suite
 ## AI tools disclosure
 
 - **Development assistance:** AI coding assistants (Codex and Antigravity / Gemini) were used to scaffold and iterate on code, schemas, tests, localization files, security checks, and documentation. All code, tests, builds, and visual checks were executed and verified locally.
-- **In-app AI:** Public builds serve **pre-authored sample lessons only** (no API keys, no live AI generation, no fake simulation). Private local generation (`npm run dev:local`) uses `qwen3-vl:4b-instruct` locally through Ollama on the development PC.
+- **In-app AI:** The public deployment uses Gemma 4 on Cloudflare Workers AI Free. Online generation and tutor requests go to Cloudflare and are subject to its daily quota. Prepared examples are labeled and study packs can be reopened offline. Private local generation (`npm run dev:local`) uses `qwen3-vl:4b-instruct` locally through Ollama on the development PC.
 - **GradBuddy:** Optional post-quiz career catalog integration (`GET /api/future`) uses public read-only catalog data from `https://plan.gradbuddy.io` when enabled. Live catalog smoke tests returned HTTP 200 in an earlier run; ongoing public free-access permission requires confirmation from GradBuddy.
 
 ## Known limitations & UNVERIFIED items
 
 - **Physical devices (UNVERIFIED):** Android Chrome / iOS Safari installation, standalone storage separation, real airplane-mode relaunch, real-camera static/animated QR scanning (glare, brightness, angles), live SW update transition, and native OS share sheet have not been verified on physical phones.
 - **M1 real camera captures (partial):** Only digital textbook illustrations and synthetic blur/angle variants were tested via local Ollama; real phone captures and minor answer-key wording precision issues remain open.
-- **Wikipedia Lesson v1 limitation:** `Lesson v1` (`source: { kind: 'image' }`) and `.psl v1` (`z.strictObject`) cannot store Wikipedia attribution metadata (revision URL, contributors, license). To preserve backward compatibility, Wikipedia articles are previewed with full CC BY-SA 4.0 attribution and are **not** saved into `.psl v1` or run through fake AI generation. Persisting attributed Wikipedia lessons requires a future `Lesson v2` / `.psl v2` schema.
+- **Wikipedia Lesson v1 limitation:** `Lesson v1` (`source: { kind: 'image' }`) and `.psl v1` (`z.strictObject`) cannot store Wikipedia attribution metadata (revision URL, contributors, license). The original v1 contract remains available for older packs. Generated Wikipedia lessons use `Lesson v2` and preserve attribution when shared as `.psl v2`.
 - **Lighthouse (UNVERIFIED):** Lighthouse CLI is not installed in this environment, so mobile performance/accessibility scores were not measured.
 - **GradBuddy:** Public production access permission beyond hackathon testing remains **UNVERIFIED**. Only US college catalog lookups (`majors`, `colleges`, `programs`) are implemented; cost planning (`POST /v1/plan`) is not implemented.
 
@@ -99,9 +99,9 @@ npm run test:local # Opt-in local Ollama photo suite
 
 - **0:00–0:15 — Intro & Division:** State team division (**Middle & High School** or **College+** — insert actual division). *"One student has internet at school. How does a classmate study the same lesson at home without Wi-Fi? Meet PocketSchool."*
 - **0:15–0:45 — Honest Demo Path & Multilingual UI:** Show the app ready offline with no account or API key. Switch UI language (`EN` → `RO` → `FR`) independently of lesson language. Open **The water cycle** (clearly labeled as a prepared sample).
-- **0:45–1:15 — Quiz, Flashcards & Optional GradBuddy:** Answer a question wrong to show the explanation, complete the quiz (`5 / 5`), and flip a flashcard with missed-card repetition. Briefly show **Explore Your Future** (optional GradBuddy catalog lookup, noting USD estimates and offline fallback).
+- **0:45–1:15 — Quiz, Flashcards & Optional GradBuddy:** Answer a question wrong to show the explanation, complete the quiz (`5 / 5`), and flip a flashcard with missed-card repetition. Show one AI Tutor follow-up if the online service is available.
 - **1:15–1:40 — Offline Library & `.psl` File Transfer:** Turn off connectivity in browser/demo. Reopen from **My library**, download `.psl`, and import it into a second offline context (showing checksum validation and preserved local flags).
 - **1:40–2:15 — Offline Static & Animated QR Transfer:** Show static QR transfer (`~300 ms` simulated offline) and animated RaptorQR reconstruction of a `6 KiB` lesson (`39 frames`) with frame loss/reordering, being explicit about simulated vs physical-phone status.
-- **2:15–2:40 — Wikipedia Preview, Privacy & Wrap-Up:** Briefly show **Preview a Wikipedia article** with CC BY-SA 4.0 attribution and explain the strict v1 schema decision, server-side secret isolation, AI disclosure, and zero-budget architecture. Close with project impact.
+- **2:15–2:40 — Wikipedia Preview, Privacy & Wrap-Up:** Briefly show a Wikipedia-generated pack and its CC BY-SA 4.0 attribution. Credit AI development tools and describe how the live demo uses Cloudflare Workers AI Free. Close with project impact.
 
 See [PLAN.md](PLAN.md) for milestone tracking, architectural decisions, and risk mitigation.

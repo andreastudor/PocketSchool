@@ -3,8 +3,8 @@
 - **Theme:** Tech for Student & Community Life
 - **Deadline:** January 18, 2027, 4:00 PM CST (build window started December 19, 2026, 10:00 AM CST)
 - **Division:** *(Insert exact division: Middle & High School OR College+)*
-- **Repository:** *(Publish local `master` to a public GitHub repository with commit history before submitting)*
-- **Demo Video:** *(2–3 minutes, public YouTube / Google Drive link — script below is 2:40)*
+- **Repository:** [GitHub](https://github.com/andreastudor/PocketSchool)
+- **Live demo:** [PocketSchool](https://pocketschool-eight.vercel.app/) *(2–3 minutes, public YouTube / Google Drive link — script below is 2:40)*
 - **Optional Sponsor Track:** GradBuddy Prize Track ($200 Best Overall / $100 Best High School) — *see eligibility & permission note below*
 
 ## Devpost project description
@@ -16,21 +16,21 @@ Millions of students share a single reliable internet connection at school, then
 - **Offline-first study lessons:** Pre-authored sample lessons in English (**The water cycle**, **Photosynthesis**, **How volcanoes work**), Romanian (**Circuitul apei**), and French (**Les volcans**), each with a summary, glossary, 5-question source-grounded quiz, and keyboard/touch flashcards (missed cards repeat next round).
 - **Local library (IndexedDB + PWA):** Saves lessons atomically on-device via `idb`, detects duplicates by SHA-256 content hash, supports local question reporting (flags never leave the device), and cold-reopens offline via Workbox service worker.
 - **Offline device-to-device transfer (`.psl` + QR):**
-  - `.psl` v1 file export/import (canonical UTF-8 JSON, SHA-256 integrity checksum, native gzip capped at 32 KiB compressed / 64 KiB inflated) with native OS share sheet support where available.
+  - `.psl` v1/v2 file export/import (canonical UTF-8 JSON, SHA-256 integrity checksum, native gzip capped at 32 KiB compressed / 64 KiB inflated) with native OS share sheet support where available.
   - Static QR (`psl:1:` base64url up to 2,048 chars) via `qrcode` + `jsqr` / `BarcodeDetector`.
   - Animated binary QR via `@raptorqr/core@0.1.1` with locally bundled, offline-precached WASM modules to tolerate missed frames, reordering, and duplicates.
 - **Multilingual UI (`EN / RO / FR`):** Powered by `react-i18next` and `i18next`, selectable independently of lesson language, persisted locally, and bundled offline.
-- **Wikipedia source preview (preview only):** Server-side allowlisted proxy (`en/ro/fr.wikipedia.org` HTTPS only) returning bounded plain-text extracts with full CC BY-SA 4.0 attribution. **Honest limit:** preview only — it does **not** generate or save lessons into `Lesson v1` / `.psl v1`.
+- **Wikipedia to lesson:** An allowlisted Wikipedia proxy fetches a bounded extract. Generated Lesson v2 packs retain attribution and can be saved and transferred as .psl v2.
 - **Explore Your Future (optional GradBuddy integration):** Post-quiz exploration backed by read-only GradBuddy public catalog routes (`GET /v1/majors`, `GET /v1/colleges`, `GET /v1/colleges/{unit_id}/majors`) behind feature flags (`VITE_GRADBUDDY_ENABLED` / `GRADBUDDY_ENABLED`). Shows local topic-to-CIP matches offline, USD first-year earnings estimates when online, and always preserves the quiz score. **`POST /v1/plan` (cost planning) is not implemented.**
-- **Private local AI photo generation (dev only):** Loopback-only `npm run dev:local` mode uses local Ollama (`qwen3-vl:4b-instruct`) to turn textbook photos into validated `Lesson v1` quizzes. Disabled (`503`) on public builds so zero API keys or minor-audience cloud terms are exposed.
+- **Live generator and AI Tutor:** Gemma 4 on Cloudflare Workers AI Free generates study packs from supported sources and answers follow-up questions. PDF.js extracts digital PDF text in the browser. The public demo uses a server-side credential and needs no judge account. Local Ollama is available for development.
 
 ### How we built it
 Vite 8, React 18, strict TypeScript, Tailwind CSS 3, Zod 4, `idb`, `vite-plugin-pwa` (Workbox `generateSW`), `react-i18next`, `i18next`, `qrcode`, `jsqr`, `@raptorqr/core@0.1.1`, Vitest, and Playwright. Zero paid services, zero accounts, zero tracking.
 
 ### Challenges we ran into
-- **Keeping AI generation safe & zero-budget:** Restricting live AI to private local Ollama during development and shipping honest pre-authored samples publicly (`LLM_PROVIDER=disabled`) avoids exposing API keys or violating cloud terms for student/minor audiences.
+- **Keeping AI generation safe & zero-budget:** The application keeps API credentials on the server, labels prepared samples, and keeps saved study packs usable offline when live generation is unavailable. The public AI quota is limited.
 - **Square QR rendering & binary RaptorQ dispatch:** CSS aspect-ratio distortion clipped dense QR codes inside modal dialogs, and `jsQR` returns empty UTF-8 text on raw binary RaptorQ frames. Fixing responsive square framing and routing non-`psl:` QR detections to ZXing restored reliable offline reconstruction.
-- **Strict v1 schema compatibility:** Preserving `Lesson v1` and `.psl v1` prevented stuffing Wikipedia attribution into `source: { kind: 'image' }`, so we kept v1 clean and documented v2 as required for attributed Wikipedia persistence.
+- **Strict v1 schema compatibility:** Preserving `Lesson v1` and `.psl v1` prevented stuffing Wikipedia attribution into `source: { kind: 'image' }`, so v2 stores and transfers attribution while v1 imports remain supported.
 - **WASM offline under strict CSP:** Bundling all three WASM modules locally and precaching them in Workbox under `'wasm-unsafe-eval'` kept offline QR working without external CDNs.
 
 ### GradBuddy track status & honest note
@@ -39,7 +39,7 @@ Vite 8, React 18, strict TypeScript, Tailwind CSS 3, Zod 4, `idb`, `vite-plugin-
 - **Eligibility & permission:** GradBuddy track requires integrating the GradBuddy API; live catalog smoke checks returned HTTP 200 previously. Ongoing permission for free public production use beyond hackathon testing has **not** yet been confirmed by GradBuddy (`GRADBUDDY_ENABLED` defaults to `false`).
 
 ### AI tools disclosure
-AI coding assistants (Codex and Antigravity / Gemini) were used to design, implement, localize, test, audit, and document PocketSchool. Every change was compiled, linted, tested, and reviewed locally. No live AI is faked in the public demo; private photo generation uses local Ollama (`qwen3-vl:4b-instruct`).
+AI coding assistants (Codex and Antigravity / Gemini) were used to design, implement, localize, test, audit, and document PocketSchool. The public demo uses Cloudflare Workers AI with Gemma 4. Private development uses Ollama. Generated answers can contain errors, and prepared samples are clearly labeled.
 
 ### Demo fallback procedures
 - **GradBuddy API unavailable / offline:** Local CIP field suggestions stay visible and the quiz score remains intact; explicitly state live catalog is offline/disabled.
@@ -59,10 +59,14 @@ AI coding assistants (Codex and Antigravity / Gemini) were used to design, imple
 ### Deployment instructions (Vercel Hobby, zero budget)
 1. Push `master` to a **public GitHub repository** (confirm clean history; no `.env` or secrets).
 2. Import into Vercel Hobby (Node serverless runtime, build: `npm run build`, output: `dist`).
-3. Leave public environment variables at safe defaults:
+3. For a new installation, use the sample-only defaults below. The existing public deployment is already configured for Cloudflare Workers AI and Wikipedia. See [AI_SETUP.md](AI_SETUP.md) for private configuration of those features.
    - `VITE_DEMO_MODE=samples`
    - `LLM_PROVIDER=disabled`
    - `VITE_GRADBUDDY_ENABLED=false` (set `true` only if you want GradBuddy preview UI enabled)
    - `GRADBUDDY_ENABLED=false` (set `true` only after confirming public GradBuddy access permission)
    - `WIKIPEDIA_ENABLED=false` (set `true` to enable live `/api/wiki` preview proxy)
-4. Verify headers from `vercel.json` (CSP, `no-referrer`, `Permissions-Policy: camera=(self)`, `nosniff`), confirm `/api/lesson` returns `503`, confirm *Ready offline*, and warm both demo phones on the deployed HTTPS origin.
+4. Verify headers from `vercel.json` (CSP, `no-referrer`, `Permissions-Policy: camera=(self)`, `nosniff`), check the configured AI capabilities and *Ready offline*, and warm both demo phones on the deployed HTTPS origin.
+
+### Prior work disclosure to complete with your team
+
+The first repository commit on December 21, 2026 imported the existing M1/M2 workspace. Its Git timestamp does not establish when every file was first written. State which parts, if any, existed before the official build window and which were built during Cosmo Hacks. The public commit history records the subsequent flashcards, library, offline transfer, localization, expanded generation, and release work.
